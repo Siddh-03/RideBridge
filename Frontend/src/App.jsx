@@ -9,6 +9,8 @@ import HomePage from "@/pages/HomePage";
 import SearchPage from "@/pages/SearchPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import ChatBox from "@/components/chat/ChatBox";
+import ActiveTripBar from "@/components/rides/ActiveTripBar";
+import { NotificationProvider } from "./contexts/NotificationContext";
 import { SocketProvider } from "./contexts/SocketContext";
 import { ChatProvider, useChat } from "./contexts/ChatContext";
 
@@ -19,6 +21,8 @@ const AboutPage = lazy(() => import("@/pages/AboutPage"));
 const LoginForm = lazy(() => import("@/components/auth/LoginForm"));
 const SignupForm = lazy(() => import("@/components/auth/SignupForm"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+const TripPage = lazy(() => import("@/pages/TripPage"));
+const FareEstimatePage = lazy(() => import("@/pages/FareEstimatePage"));
 
 const PageLoader = () => (
   <div className="flex min-h-[60vh] items-center justify-center" role="status">
@@ -67,6 +71,8 @@ function AppContent() {
           <Route path="/login" element={<LoginForm />} />
           <Route path="/signup" element={<SignupForm />} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/rides/:id" element={<TripPage />} />
+          <Route path="/fare-estimate" element={<FareEstimatePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
@@ -80,6 +86,8 @@ function AppContent() {
         recipient={activeChat?.recipient}
       />
 
+      <ActiveTripBar />
+
       <Footer />
       <Toaster />
     </div>
@@ -91,9 +99,11 @@ function App() {
   return (
     <AuthProvider>
       <SocketProvider>
-        <ChatProvider>
-          <AppContent />
-        </ChatProvider>
+        <NotificationProvider>
+          <ChatProvider>
+            <AppContent />
+          </ChatProvider>
+        </NotificationProvider>
       </SocketProvider>
     </AuthProvider>
   );

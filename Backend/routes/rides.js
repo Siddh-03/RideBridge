@@ -11,6 +11,9 @@ const {
   deleteRide,
   requestToBookRide,
   updateBookingStatus,
+  estimateRideFare,
+  updateRideStatus,
+  getTripDetails,
 } = require("../controllers/rideController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -26,6 +29,11 @@ router.put("/:id", protect, updateRide);
 // @access  Public
 router.get("/search", searchRides);
 
+// @route   GET api/rides/estimate
+// @desc    Suggest a fair cost-sharing price for a trip
+// @access  Public
+router.get("/estimate", estimateRideFare);
+
 // @route   GET api/rides/my-offered
 // @desc    Get rides offered by the logged-in driver
 // @access  Private
@@ -35,6 +43,16 @@ router.get("/my-offered", protect, getMyOfferedRides);
 // @desc    Get rides booked by the logged-in rider
 // @access  Private
 router.get("/my-booked", protect, getMyBookedRides);
+
+// @route   GET api/rides/:id/trip
+// @desc    Trip page data for the driver or a rider
+// @access  Private
+router.get("/:id/trip", protect, getTripDetails);
+
+// @route   PUT api/rides/:id/status
+// @desc    Start, complete or cancel a ride
+// @access  Private (Driver of the ride)
+router.put("/:id/status", protect, updateRideStatus);
 
 // @route   GET api/rides/:id
 // @desc    Get a single ride by its ID

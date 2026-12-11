@@ -44,7 +44,9 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ extended: false }));
+// Profile photos arrive as small base64 images, so allow a little more
+// than the 100kb default
+app.use(express.json({ limit: "400kb" }));
 
 // Define Routes
 app.get("/", (req, res) => res.send("API Running"));
@@ -56,6 +58,7 @@ app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/bookings", require("./routes/bookings"));
 app.use("/api/admin", require("./routes/admin"));
+app.use("/api/sos", require("./routes/sos"));
 
 // Unknown API routes
 app.use("/api", (req, res) => {
@@ -67,6 +70,9 @@ app.use("/api", (req, res) => {
 app.use((err, req, res, next) => {
   if (err.message === "Not allowed by CORS") {
     return res.status(403).json({ message: "Origin not allowed" });
+  }
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ message: "That upload is too large" });
   }
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ message: "Invalid JSON in request body" });

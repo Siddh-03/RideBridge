@@ -8,7 +8,7 @@ exports.getConversations = async (req, res) => {
   try {
     const userId = req.user.id;
     const conversations = await Conversation.find({ participants: userId })
-      .populate({ path: "participants", select: "name" })
+      .populate({ path: "participants", select: "name avatarVersion" })
       .populate("lastMessage")
       .populate("ride", "driver from to date time")
       .sort({ updatedAt: -1 });
@@ -37,6 +37,7 @@ exports.getConversations = async (req, res) => {
           recipient: {
             _id: recipient._id,
             name: recipient.name,
+            avatarVersion: recipient.avatarVersion || 0,
           },
         };
       });

@@ -15,6 +15,7 @@ const {
   deleteUser,
   deleteRide,
 } = require("../controllers/adminController");
+const { getAllAlerts, resolveAlert } = require("../controllers/sosController");
 
 // All routes require auth + admin
 router.use(protect, adminProtect);
@@ -33,5 +34,9 @@ router.delete("/users/:id", deleteUser);
 // Ride management
 router.get("/rides", getAllRides);
 router.delete("/rides/:id", deleteRide);
+
+// Safety alerts
+router.get("/sos", getAllAlerts);
+router.put("/sos/:id/resolve", resolveAlert);
 
 module.exports = router;

@@ -2,8 +2,8 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { Car, ClipboardList, Hourglass, Loader2, MessageSquare, Star, User } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Car, ClipboardList, Hourglass, Loader2, MessageSquare, ShieldCheck, Star, User } from "lucide-react";
 import api from "@/lib/api";
 import { bookingsToRides, summariseBookings } from "@/lib/rideUtils";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ import UserInfo from "@/components/dashboard/UserInfo";
 import Reviews from "@/components/dashboard/Reviews";
 import BookingRequests from "@/components/dashboard/BookingRequests";
 import Inbox from "@/components/chat/Inbox";
+import SafetyCenter from "@/components/safety/SafetyCenter";
+import { useSocket } from "@/contexts/SocketContext";
 
 const sections = [
   { id: "rides", label: "My rides", icon: Car },
@@ -22,7 +24,10 @@ const sections = [
   { id: "inbox", label: "Inbox", icon: MessageSquare },
   { id: "profile", label: "Profile", icon: User },
   { id: "reviews", label: "Reviews", icon: Star },
+  { id: "safety", label: "Safety", icon: ShieldCheck },
 ];
+
+const sectionIds = sections.map((section) => section.id);
 
 const Dashboard = () => {
   const { user, loading: authLoading } = useAuth();
@@ -32,8 +37,18 @@ const Dashboard = () => {
   const [bookings, setBookings] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [activeSection, setActiveSection] = useState("rides");
   const [openRideForm, setOpenRideForm] = useState(false);
+  const { socket } = useSocket();
+
+  // The open section lives in the URL (?tab=bookings) so links and
+  // notifications can point straight at it
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeSection = sectionIds.includes(tabParam) ? tabParam : "rides";
+  const setActiveSection = useCallback(
+    (section) => setSearchParams(section === "rides" ? {} : { tab: section }, { replace: true }),
+    [setSearchParams]
+  );
 
   const userId = user?._id;
   const isDriver = user?.userType === "driver";
@@ -43,6 +58,25 @@ const Dashboard = () => {
       navigate("/login", { replace: true });
     }
   }, [user, authLoading, navigate]);
+
+  const fetchData = async () => {
+    if (isDriver) {
+      const [ridesRes, bookingsRes] = await Promise.all([
+        api.get("/rides/my-offered"),
+        api.get("/bookings/driver"),
+      ]);
+      setOfferedRides(ridesRes.data);
+      setBookings(bookingsRes.data);
+    } else {
+      const res = await api.get("/bookings/rider");
+      setBookings(res.data);
+    }
+  };
+
+  // Background refresh: no spinner, and failures are ignored
+  const loadDataQuietly = () => {
+    if (userId) fetchData().catch(() => {});
+  };
 
   const loadData = useCallback(async () => {
     if (!userId) return;
@@ -71,6 +105,21 @@ const Dashboard = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Keep rides and bookings fresh when something changes elsewhere
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = (payload) => {
+      if (!payload?.type || payload.type !== "sos_alert") loadDataQuietly();
+    };
+    socket.on("rideStatus", refresh);
+    socket.on("notification", refresh);
+    return () => {
+      socket.off("rideStatus", refresh);
+      socket.off("notification", refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socket, userId, isDriver]);
 
   if (authLoading || !user) {
     return (
@@ -211,6 +260,8 @@ const Dashboard = () => {
           {activeSection === "profile" && <UserInfo />}
 
           {activeSection === "reviews" && <Reviews />}
+
+          {activeSection === "safety" && <SafetyCenter />}
         </motion.div>
       </div>
     </>

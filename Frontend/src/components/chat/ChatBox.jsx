@@ -156,7 +156,7 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
       {/* Header */}
       <header className="flex items-center justify-between border-b border-white/10 bg-[#101827] px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <UserAvatar name={recipient?.name} size="sm" />
+          <UserAvatar user={recipient} size="sm" />
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-white">{recipient?.name || "Chat"}</h3>
             <p className="flex items-center gap-1.5 text-xs text-slate-400">

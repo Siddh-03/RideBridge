@@ -22,6 +22,7 @@ import LocationAutocomplete from "@/components/ui/LocationAutocomplete";
 import EmptyState from "@/components/ui/EmptyState";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import RideCard from "@/components/rides/RideCard";
+import PublicProfileDialog from "@/components/profile/PublicProfileDialog";
 import { getRideDateTime, todayInputValue } from "@/lib/rideUtils";
 
 const vehicleOptions = [
@@ -66,6 +67,7 @@ const SearchPage = () => {
   const [maxPrice, setMaxPrice] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState("time");
+  const [profileId, setProfileId] = useState(null);
 
   const doSearch = useCallback(async (query) => {
     setLoading(true);
@@ -503,12 +505,19 @@ const SearchPage = () => {
                 isRequesting={requestingId === ride._id}
                 onRequest={handleRequest}
                 onChat={(r) => openChat({ ride: r })}
+                onViewProfile={setProfileId}
                 loginHref={loginHref}
               />
             ))}
           </div>
         )}
       </div>
+
+      <PublicProfileDialog
+        userId={profileId}
+        open={Boolean(profileId)}
+        onOpenChange={(open) => !open && setProfileId(null)}
+      />
     </>
   );
 };

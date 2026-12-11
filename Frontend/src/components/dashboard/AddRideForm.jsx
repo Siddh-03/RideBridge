@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import { Loader2, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import LocationAutocomplete from "@/components/ui/LocationAutocomplete";
+import FareEstimator from "@/components/rides/FareEstimator";
 import { toDateInputValue, todayInputValue } from "@/lib/rideUtils";
 
 const vehicleTypes = ["car", "bike", "auto", "van", "suv", "other"];
@@ -15,6 +16,9 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const isEditMode = Boolean(existingRide);
+  // Coordinates of places picked from the suggestions, reused by the fare estimator
+  const [coords, setCoords] = useState({ from: null, to: null });
+  const [distanceKm, setDistanceKm] = useState(existingRide?.distanceKm || undefined);
 
   const [ride, setRide] = useState(() =>
     existingRide
@@ -88,7 +92,7 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
       return;
     }
 
-    const payload = { ...ride, from: ride.from.trim(), to: ride.to.trim() };
+    const payload = { ...ride, from: ride.from.trim(), to: ride.to.trim(), distanceKm };
     setIsLoading(true);
     try {
       if (isEditMode) {
@@ -163,7 +167,12 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
             <LocationAutocomplete
               id="ride-from"
               value={ride.from}
-              onChange={(val) => setField("from", val)}
+              onChange={(val) => {
+                setField("from", val);
+                setCoords((prev) => ({ ...prev, from: null }));
+                setDistanceKm(undefined);
+              }}
+              onSelectPlace={(place) => setCoords((prev) => ({ ...prev, from: place.coords }))}
               placeholder="Starting point"
             />
             {fieldError("from")}
@@ -175,7 +184,12 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
             <LocationAutocomplete
               id="ride-to"
               value={ride.to}
-              onChange={(val) => setField("to", val)}
+              onChange={(val) => {
+                setField("to", val);
+                setCoords((prev) => ({ ...prev, to: null }));
+                setDistanceKm(undefined);
+              }}
+              onSelectPlace={(place) => setCoords((prev) => ({ ...prev, to: place.coords }))}
               placeholder="Destination"
               iconColor="text-teal-400"
             />
@@ -293,6 +307,22 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="md:col-span-2">
+            <FareEstimator
+              idPrefix="ride-fare"
+              from={ride.from}
+              to={ride.to}
+              fromCoords={coords.from}
+              toCoords={coords.to}
+              vehicleType={ride.vehicleType}
+              seats={ride.availableSeats || 1}
+              onEstimate={(estimate) => setDistanceKm(estimate.distanceKm)}
+              onUse={(price, distance) => {
+                setField("price", price);
+                setDistanceKm(distance);
+              }}
+            />
           </div>
         </div>
       </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  ArrowRight,
+  Ban,
   CalendarDays,
   Car,
   Check,
@@ -9,7 +11,9 @@ import {
   Hourglass,
   Loader2,
   MessageCircle,
+  Navigation,
   Pencil,
+  Play,
   Search,
   Star,
   Trash2,
@@ -29,12 +33,19 @@ import UserAvatar from "@/components/ui/UserAvatar";
 import { RouteStops, SeatsBadge, VehicleBadge } from "@/components/rides/RideCard";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
-import { formatINR, formatRideDate, formatRideTime, isRidePast } from "@/lib/rideUtils";
+import {
+  canStartRide,
+  formatINR,
+  formatRideDate,
+  formatRideTime,
+  getRideStage,
+  isRidePast,
+} from "@/lib/rideUtils";
 
 const ratingWords = ["", "Poor", "Below average", "Average", "Good", "Excellent"];
 
 // ========== REVIEW DIALOG ==========
-const ReviewDialog = ({ ride, onClose, onSubmitted }) => {
+export const ReviewDialog = ({ ride, onClose, onSubmitted }) => {
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -154,6 +165,8 @@ const DashboardRideCard = ({
   reviewed,
 }) => {
   const isPast = isRidePast(ride);
+  const stage = getRideStage(ride);
+  const isEditable = stage === "upcoming" && !isPast;
   const isDriver = userType === "driver";
   const isConfirmed = ride.bookingStatus === "confirmed" || ride.bookingStatus === "completed";
   const driverName = ride.driver?.name || ride.driverName;
@@ -182,7 +195,20 @@ const DashboardRideCard = ({
             <span className="badge badge-teal">{formatINR(ride.price)} per seat</span>
             <VehicleBadge type={ride.vehicleType} />
 
-            {isDriver && !isPast && <SeatsBadge seats={ride.availableSeats} />}
+            {stage === "ongoing" && (
+              <span className="badge badge-green">
+                <Navigation className="h-3 w-3" aria-hidden="true" />
+                On the way
+              </span>
+            )}
+            {stage === "cancelled" && (
+              <span className="badge badge-red">
+                <Ban className="h-3 w-3" aria-hidden="true" />
+                Ride cancelled
+              </span>
+            )}
+
+            {isDriver && isEditable && <SeatsBadge seats={ride.availableSeats} />}
             {isDriver && counts?.confirmed > 0 && (
               <span className="badge badge-green">
                 <Users className="h-3 w-3" aria-hidden="true" />
@@ -197,6 +223,7 @@ const DashboardRideCard = ({
             )}
 
             {!isDriver &&
+              stage !== "cancelled" &&
               (isConfirmed ? (
                 <span className="badge badge-green">
                   <Check className="h-3 w-3" aria-hidden="true" />
@@ -212,7 +239,7 @@ const DashboardRideCard = ({
 
           {!isDriver && driverName && (
             <div className="mt-4 flex items-center gap-2.5">
-              <UserAvatar name={driverName} size="sm" />
+              <UserAvatar user={ride.driver} name={driverName} size="sm" />
               <span className="text-sm text-slate-200">{driverName}</span>
               {typeof driverRating === "number" && (
                 <span className="flex items-center gap-1 text-xs text-slate-300">
@@ -226,7 +253,22 @@ const DashboardRideCard = ({
 
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch">
-          {isDriver && !isPast && (
+          {isDriver && canStartRide(ride) && (
+            <Button asChild size="sm" variant="brand" className="h-10">
+              <Link to={`/rides/${ride._id}`}>
+                <Play className="mr-2 h-4 w-4" aria-hidden="true" />
+                Start ride
+              </Link>
+            </Button>
+          )}
+          <Button asChild size="sm" variant={stage === "ongoing" ? "brand" : "soft"} className="h-10">
+            <Link to={`/rides/${ride._id}`}>
+              {stage === "ongoing" ? "Track trip" : "View trip"}
+              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+
+          {isDriver && isEditable && (
             <>
               <Button size="sm" variant="quiet" className="h-10" onClick={() => onEdit(ride)}>
                 <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -239,9 +281,9 @@ const DashboardRideCard = ({
             </>
           )}
 
-          {isDriver && isPast && <span className="badge">Completed</span>}
+          {isDriver && stage === "completed" && <span className="badge badge-teal">Completed</span>}
 
-          {!isDriver && !isPast && (
+          {!isDriver && isEditable && (
             <>
               {isConfirmed && (
                 <Button size="sm" variant="soft" className="h-10" onClick={() => onChat(ride)}>
@@ -257,6 +299,7 @@ const DashboardRideCard = ({
 
           {!isDriver &&
             isPast &&
+            stage !== "cancelled" &&
             isConfirmed &&
             (reviewed ? (
               <span className="badge badge-teal">

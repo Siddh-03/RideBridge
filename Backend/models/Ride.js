@@ -68,6 +68,14 @@ const RideSchema = new mongoose.Schema({
     enum: ["upcoming", "ongoing", "completed", "cancelled"],
     default: "upcoming",
   },
+  // Road distance estimate in km, saved when the fare estimator was used
+  distanceKm: {
+    type: Number,
+    min: 0,
+  },
+  startedAt: Date,
+  completedAt: Date,
+  cancelledAt: Date,
   bookings: [BookingSchema],
   createdAt: {
     type: Date,

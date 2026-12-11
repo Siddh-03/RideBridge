@@ -4,6 +4,7 @@ const User = require("../models/User");
 const Ride = require("../models/Ride");
 const Booking = require("../models/Booking");
 const Review = require("../models/Review");
+const SosAlert = require("../models/SosAlert");
 const { escapeRegex } = require("../utils/validators");
 
 // @desc    Get aggregate dashboard stats
@@ -63,6 +64,7 @@ const getAdminStats = async (req, res) => {
     // Verified docs count
     const aadharVerified = await User.countDocuments({ aadharVerified: true });
     const licenseVerified = await User.countDocuments({ licenseVerified: true });
+    const openSosAlerts = await SosAlert.countDocuments({ status: "open" });
 
     res.json({
       totalUsers,
@@ -78,6 +80,7 @@ const getAdminStats = async (req, res) => {
       usersToday,
       aadharVerified,
       licenseVerified,
+      openSosAlerts,
     });
   } catch (error) {
     console.error("Admin Stats Error:", error);
@@ -234,7 +237,7 @@ const getAllUsers = async (req, res) => {
 
     const [users, total] = await Promise.all([
       User.find(query)
-        .select("-password")
+        .select("-password -emergencyContacts")
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),

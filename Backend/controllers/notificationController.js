@@ -1,4 +1,5 @@
 const Notification = require("../models/Notification");
+const { emitToUser } = require("../utils/realtime");
 
 // @desc    Get notifications for the logged-in user
 // @route   GET /api/notifications
@@ -70,9 +71,38 @@ const getUnreadCount = async (req, res) => {
 // Helper: Create a notification (used internally by other controllers)
 const createNotification = async ({ userId, type, title, message, rideId }) => {
   try {
-    await Notification.create({ userId, type, title, message, rideId });
+    const notification = await Notification.create({
+      userId,
+      type,
+      title,
+      message,
+      rideId,
+    });
+    // Show it straight away if the user is online
+    emitToUser(userId, "notification", notification);
+    return notification;
   } catch (error) {
     console.error("Create Notification Error:", error);
+    return null;
+  }
+};
+
+// @desc    Remove a notification
+// @route   DELETE /api/notifications/:id
+// @access  Private
+const deleteNotification = async (req, res) => {
+  try {
+    const notification = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!notification) {
+      return res.status(404).json({ message: "Notification not found" });
+    }
+    res.json({ message: "Notification removed" });
+  } catch (error) {
+    console.error("Delete Notification Error:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -81,5 +111,6 @@ module.exports = {
   markAsRead,
   markAllRead,
   getUnreadCount,
+  deleteNotification,
   createNotification,
 };

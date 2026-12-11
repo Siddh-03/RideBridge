@@ -48,8 +48,8 @@ const steps = [
 const trustPoints = [
   { icon: IndianRupee, title: "₹0 platform fee", text: "You only share the real cost of the trip." },
   { icon: ShieldCheck, title: "ID-checked profiles", text: "Aadhaar and licence numbers are validated at sign-up." },
-  { icon: MessageCircle, title: "Private chat", text: "Coordinate without handing out your phone number." },
-  { icon: Star, title: "Ratings that matter", text: "Riders review drivers after every shared trip." },
+  { icon: MessageCircle, title: "Private chat", text: "Plan in the app; numbers are shared only once a seat is confirmed." },
+  { icon: Star, title: "Ratings that matter", text: "Riders review drivers after every shared trip, and profiles are public." },
 ];
 
 const riderBenefits = [
@@ -83,7 +83,7 @@ const safetyPoints = [
   {
     icon: Phone,
     title: "Help when you need it",
-    text: "An emergency line is one tap away on the Help page, any time of day.",
+    text: "Every trip page has an SOS button for 112, your trusted contacts and our safety team.",
   },
 ];
 
@@ -322,12 +322,17 @@ const HomePage = () => {
                     </li>
                   ))}
                 </ul>
-                <Button asChild variant="quiet" className="mt-auto h-11 w-full sm:w-auto sm:self-start sm:px-6">
-                  <Link to={offerRideTarget}>
-                    Offer a ride
-                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
+                <div className="mt-auto flex flex-col gap-2 sm:flex-row">
+                  <Button asChild variant="quiet" className="h-11 sm:px-6">
+                    <Link to={offerRideTarget}>
+                      Offer a ride
+                      <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="ghost" className="h-11 text-amber-200 hover:bg-amber-400/10 hover:text-amber-100">
+                    <Link to="/fare-estimate">Estimate a fair price</Link>
+                  </Button>
+                </div>
               </motion.article>
             </div>
           </div>

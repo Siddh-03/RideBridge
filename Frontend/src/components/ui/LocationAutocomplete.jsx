@@ -18,6 +18,7 @@ const LocationAutocomplete = ({
   name,
   ariaLabel,
   required = false,
+  onSelectPlace,
 }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -102,7 +103,9 @@ const LocationAutocomplete = ({
         const props = feature.properties;
         const parts = [props.name, props.city || props.district, props.state].filter(Boolean);
         const unique = [...new Set(parts)];
+        const coords = feature.geometry?.coordinates;
         return {
+          coords: Array.isArray(coords) ? { lon: coords[0], lat: coords[1] } : null,
           display: unique.join(", "),
           name: props.name || "",
           city: props.city || props.district || "",
@@ -134,6 +137,8 @@ const LocationAutocomplete = ({
   const handleSelect = (suggestion) => {
     setInputValue(suggestion.display);
     onChange(suggestion.display);
+    // Lets callers reuse the coordinates, e.g. for the fare estimator
+    if (onSelectPlace) onSelectPlace({ label: suggestion.display, coords: suggestion.coords });
     setShowDropdown(false);
     setSuggestions([]);
     setActiveIndex(-1);

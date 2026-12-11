@@ -21,7 +21,7 @@ const ReviewCard = ({ review }) => (
   <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
     <div className="mb-2 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
-        <UserAvatar name={review?.reviewer?.name} size="sm" />
+        <UserAvatar user={review?.reviewer} size="sm" />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-white">{review?.reviewer?.name || "RideBridge user"}</p>
           <p className="text-xs text-slate-400">

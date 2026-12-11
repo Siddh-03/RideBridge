@@ -6,10 +6,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import UserAvatar from "@/components/ui/UserAvatar";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 const publicLinks = [
   { to: "/", label: "Home" },
   { to: "/search", label: "Find Rides" },
+  { to: "/fare-estimate", label: "Fare Estimator" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Help" },
 ];
@@ -98,11 +100,12 @@ const Header = () => {
               <div className="skeleton h-9 w-36" aria-hidden="true" />
             ) : isAuthenticated ? (
               <>
+                <NotificationBell />
                 <Link
                   to="/dashboard"
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5"
                 >
-                  <UserAvatar name={user?.name} size="sm" />
+                  <UserAvatar user={user} size="sm" />
                   <span className="max-w-[120px] truncate text-sm font-medium text-slate-200">
                     {user?.name?.split(" ")[0]}
                   </span>
@@ -129,17 +132,20 @@ const Header = () => {
             )}
           </div>
 
-          {/* Mobile menu button */}
-          <button
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-200 transition-colors hover:bg-white/5 cut:hidden"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-menu"
-          >
-            <Menu className="h-6 w-6" aria-hidden="true" />
-          </button>
+          {/* Mobile: notifications and menu button */}
+          <div className="flex items-center gap-1 cut:hidden">
+            {!loading && isAuthenticated && <NotificationBell />}
+            <button
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-200 transition-colors hover:bg-white/5"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-menu"
+            >
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -201,7 +207,7 @@ const Header = () => {
                 {loading ? null : isAuthenticated ? (
                   <>
                     <div className="flex items-center gap-3 px-1">
-                      <UserAvatar name={user?.name} />
+                      <UserAvatar user={user} />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-white">{user?.name}</p>
                         <p className="text-xs capitalize text-slate-400">{user?.userType}</p>

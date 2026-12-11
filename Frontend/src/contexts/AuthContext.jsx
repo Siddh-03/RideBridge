@@ -252,9 +252,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Update a few fields of the signed-in user without a round trip
+  const patchUser = useCallback((fields) => {
+    setUser((prev) => (prev ? { ...prev, ...fields } : prev));
+  }, []);
+
   const value = {
     user,
     loading,
+    refreshUser: loadUser,
+    patchUser,
     isAuthenticated: !!user,
     signup,
     login,
