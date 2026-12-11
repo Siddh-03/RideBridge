@@ -5,87 +5,162 @@ import {
   Users,
   ShieldCheck,
   Search,
-  MapPin,
   ArrowRight,
   Leaf,
-  Heart,
-  Zap,
+  MessageCircle,
+  IndianRupee,
+  Star,
+  Check,
+  Phone,
+  Clock,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import HeroSearch from "@/components/home/HeroSearch";
+import { useAuth } from "@/contexts/AuthContext";
+
+const fadeUp = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
+};
+
+const steps = [
+  {
+    icon: Search,
+    title: "Search your route",
+    description: "Enter where you're leaving from and going to. See every commuter heading the same way.",
+  },
+  {
+    icon: UserCheck,
+    title: "Request a seat",
+    description: "Check the driver's rating and vehicle, then send a request. The driver confirms who rides along.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Chat and travel",
+    description: "Agree on the pickup point in the built-in chat, share the journey and split the cost.",
+  },
+];
+
+const trustPoints = [
+  { icon: IndianRupee, title: "₹0 platform fee", text: "You only share the real cost of the trip." },
+  { icon: ShieldCheck, title: "ID-checked profiles", text: "Aadhaar and licence numbers are validated at sign-up." },
+  { icon: MessageCircle, title: "Private chat", text: "Coordinate without handing out your phone number." },
+  { icon: Star, title: "Ratings that matter", text: "Riders review drivers after every shared trip." },
+];
+
+const riderBenefits = [
+  "See price, time, vehicle and free seats before you ask",
+  "Drivers approve every request, so you know your seat is real",
+  "Track all your requests and bookings in one dashboard",
+];
+
+const driverBenefits = [
+  "Post a one-off or daily ride in under a minute",
+  "You choose who rides with you",
+  "Recover fuel costs on a trip you were making anyway",
+];
+
+const safetyPoints = [
+  {
+    icon: ShieldCheck,
+    title: "Checked identities",
+    text: "Aadhaar numbers pass a checksum test and driving licences a format test before they are marked verified.",
+  },
+  {
+    icon: UserCheck,
+    title: "Drivers approve riders",
+    text: "Nobody joins a ride automatically. Every seat is confirmed by the person driving.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Talk before you travel",
+    text: "Confirmed riders and drivers get a private chat to settle the pickup point and timing.",
+  },
+  {
+    icon: Phone,
+    title: "Help when you need it",
+    text: "An emergency line is one tap away on the Help page, any time of day.",
+  },
+];
+
+// Decorative preview of what a ride listing looks like
+const RidePreview = () => (
+  <div className="relative mx-auto w-full max-w-sm" aria-hidden="true">
+    <div className="absolute -inset-6 rounded-[2rem] bg-cyan-400/10 blur-3xl" />
+    <div className="relative rotate-1 rounded-3xl border border-white/10 bg-[#101827] p-6 shadow-2xl shadow-black/50">
+      <div className="mb-5 flex items-center justify-between">
+        <span className="badge badge-cyan">Example ride</span>
+        <span className="text-xs text-slate-400">Tomorrow</span>
+      </div>
+
+      <div className="flex gap-4">
+        <div className="flex flex-col items-center py-1">
+          <span className="route-dot" />
+          <span className="route-track" />
+          <span className="route-dot destination" />
+        </div>
+        <div className="flex-1 space-y-5">
+          <div>
+            <p className="text-xs text-slate-400">8:30 AM</p>
+            <p className="font-semibold text-white">Ahmedabad</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">9:15 AM</p>
+            <p className="font-semibold text-white">Gandhinagar</p>
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="font-display text-2xl font-bold text-white">₹80</p>
+          <p className="text-xs text-slate-400">per seat</p>
+        </div>
+      </div>
+
+      <div className="my-5 border-t border-dashed border-slate-400/30" />
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-cyan-400/30 bg-cyan-400/15 font-semibold text-cyan-300">
+            A
+          </span>
+          <div>
+            <p className="text-sm font-medium text-white">Aarav</p>
+            <p className="flex items-center gap-1 text-xs text-slate-400">
+              <Star className="h-3 w-3 fill-current text-amber-400" /> 4.8 · Car
+            </p>
+          </div>
+        </div>
+        <span className="badge badge-green">
+          <ShieldCheck className="h-3 w-3" /> Verified
+        </span>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950">
+        Request a seat
+        <span className="flex items-center gap-1.5 text-xs font-medium">
+          <Users className="h-3.5 w-3.5" /> 2 seats left
+        </span>
+      </div>
+    </div>
+
+    <div className="absolute -bottom-6 -left-4 flex -rotate-2 items-center gap-3 rounded-2xl border border-white/10 bg-[#131d30] px-4 py-3 shadow-xl shadow-black/40">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+        <Check className="h-4 w-4" />
+      </span>
+      <div>
+        <p className="text-sm font-medium text-white">Seat confirmed</p>
+        <p className="text-xs text-slate-400">Chat with your driver is open</p>
+      </div>
+    </div>
+  </div>
+);
 
 const HomePage = () => {
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.15, delayChildren: 0.2 },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { duration: 0.5 } },
-  };
-
-  const steps = [
-    {
-      num: "01",
-      icon: Search,
-      title: "Search a Ride",
-      description:
-        "Enter your route and date. Instantly find commuters heading your way.",
-    },
-    {
-      num: "02",
-      icon: Users,
-      title: "Connect & Chat",
-      description:
-        "Chat with the driver or rider directly. Decide on timing, pickup points, and cost together.",
-    },
-    {
-      num: "03",
-      icon: Car,
-      title: "Share the Journey",
-      description:
-        "Travel together, split costs, reduce traffic. It's that simple.",
-    },
-  ];
-
-  const features = [
-    {
-      icon: ShieldCheck,
-      title: "Verified Profiles",
-      description:
-        "Every user goes through verification. Travel with peace of mind knowing who you're sharing a ride with.",
-    },
-    {
-      icon: Leaf,
-      title: "Reduce Your Footprint",
-      description:
-        "Every shared ride means one less car. Together we reduce emissions and make our cities cleaner.",
-    },
-    {
-      icon: Heart,
-      title: "Community First",
-      description:
-        "RideBridge isn't a taxi. It's a community of commuters helping each other travel smarter and cheaper.",
-    },
-    {
-      icon: Zap,
-      title: "Real-Time Chat",
-      description:
-        "Coordinate instantly with built-in messaging. No need for external apps or sharing phone numbers.",
-    },
-  ];
-
-  const stats = [
-    { value: "0₹", label: "Platform Fee" },
-    { value: "100%", label: "Community Driven" },
-    { value: "24/7", label: "Available" },
-    { value: "Safe", label: "Verified Users" },
-  ];
+  const { isAuthenticated, user } = useAuth();
+  const offerRideTarget = isAuthenticated ? "/dashboard" : "/signup";
 
   return (
     <>
@@ -98,81 +173,59 @@ const HomePage = () => {
       </Helmet>
 
       <div className="relative">
-        {/* ===== HERO SECTION ===== */}
-        <section className="container mx-auto px-4 pt-20 pb-24 md:pt-28 md:pb-32">
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-col items-center text-center max-w-4xl mx-auto"
-          >
-            <motion.div variants={itemVariants} className="mb-6">
-              <span className="badge badge-cyan text-xs tracking-wider uppercase">
-                Community Ride-Sharing Platform
+        {/* ===== HERO ===== */}
+        <section className="container mx-auto px-4 pb-20 pt-10 md:pb-24 md:pt-16">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              <span className="badge badge-cyan mb-5 uppercase tracking-wider">
+                Community ride sharing
               </span>
+              <h1 className="mb-5 text-4xl font-extrabold leading-[1.08] text-white sm:text-5xl lg:text-6xl">
+                Turn empty seats into{" "}
+                <span className="text-cyan-400">shared journeys</span>
+              </h1>
+              <p className="mb-8 max-w-xl text-base leading-relaxed text-slate-300 md:text-lg">
+                RideBridge is not a taxi service. It's a bridge between people who
+                travel the same route — find a match, share the journey and split
+                the cost.
+              </p>
+
+              <HeroSearch />
             </motion.div>
-
-            <motion.h1
-              variants={itemVariants}
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1] mb-6"
-            >
-              Turn Empty Seats into{" "}
-              <span className="text-cyan-400">Shared Journeys</span>
-            </motion.h1>
-
-            <motion.p
-              variants={itemVariants}
-              className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed"
-            >
-              RideBridge is not a taxi service. It's a bridge between people who
-              travel the same routes. List your ride, find a match, share the
-              journey — and the cost.
-            </motion.p>
 
             <motion.div
-              variants={itemVariants}
-              className="flex flex-col sm:flex-row gap-3 justify-center"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.15 }}
+              className="hidden pb-8 lg:block"
             >
-              <Link to="/search">
-                <Button
-                  size="lg"
-                  className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 font-semibold px-8 h-12 text-base"
-                >
-                  <Search className="w-4 h-4 mr-2" />
-                  Find a Ride
-                </Button>
-              </Link>
-              <Link to="/dashboard">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-slate-600 text-slate-300 hover:bg-white/5 hover:text-white hover:border-slate-500 px-8 h-12 text-base"
-                >
-                  Offer a Ride
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
+              <RidePreview />
             </motion.div>
-          </motion.div>
+          </div>
         </section>
 
-        {/* ===== STATS BAR ===== */}
-        <section className="border-y border-white/5 bg-white/[0.02]">
+        {/* ===== TRUST STRIP ===== */}
+        <section aria-label="Why people trust RideBridge" className="border-y border-white/10 bg-white/[0.02]">
           <div className="container mx-auto px-4 py-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {stats.map((stat, i) => (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {trustPoints.map((point, i) => (
                 <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  viewport={{ once: true }}
-                  className="text-center"
+                  key={point.title}
+                  {...fadeUp}
+                  transition={{ delay: i * 0.08 }}
+                  className="flex items-start gap-3.5"
                 >
-                  <div className="text-2xl md:text-3xl font-bold text-white mb-1">
-                    {stat.value}
+                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                    <point.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-white">{point.title}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{point.text}</p>
                   </div>
-                  <div className="text-sm text-slate-400">{stat.label}</div>
                 </motion.div>
               ))}
             </div>
@@ -180,126 +233,172 @@ const HomePage = () => {
         </section>
 
         {/* ===== HOW IT WORKS ===== */}
-        <section className="container mx-auto px-4 py-20 md:py-28">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-              How It Works
+        <section className="container mx-auto px-4 py-20 md:py-24">
+          <motion.div {...fadeUp} className="mb-14 text-center">
+            <p className="eyebrow mb-3">How it works</p>
+            <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
+              From search to seat in three steps
             </h2>
-            <p className="text-slate-400 max-w-xl mx-auto">
-              Three simple steps to start sharing rides with your community.
+            <p className="mx-auto max-w-xl text-slate-400">
+              No bidding, no surge pricing. Just people going the same way.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          <ol className="relative mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-3">
             {steps.map((step, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.15 }}
-                viewport={{ once: true }}
-                className="glass-card p-8 text-center relative"
+              <motion.li
+                key={step.title}
+                {...fadeUp}
+                transition={{ delay: i * 0.12 }}
+                className="glass-card relative p-7"
               >
-                <div className="text-5xl font-black text-white/[0.04] absolute top-4 right-6">
-                  {step.num}
+                <div className="mb-5 flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                    <step.icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="font-display text-4xl font-extrabold text-white/10" aria-hidden="true">
+                    0{i + 1}
+                  </span>
                 </div>
-                <div className="w-14 h-14 bg-cyan-400/10 border border-cyan-400/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                  <step.icon className="w-7 h-7 text-cyan-400" />
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-3">
-                  {step.title}
-                </h3>
-                <p className="text-slate-400 text-sm leading-relaxed">
-                  {step.description}
-                </p>
-              </motion.div>
+                <h3 className="mb-2 text-lg font-semibold text-white">{step.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-400">{step.description}</p>
+              </motion.li>
             ))}
+          </ol>
+        </section>
+
+        {/* ===== RIDERS & DRIVERS ===== */}
+        <section className="border-y border-white/10 bg-white/[0.015]">
+          <div className="container mx-auto px-4 py-20 md:py-24">
+            <motion.div {...fadeUp} className="mb-12 text-center">
+              <p className="eyebrow mb-3">Two sides, one journey</p>
+              <h2 className="text-3xl font-bold text-white md:text-4xl">
+                Whether you ride or drive
+              </h2>
+            </motion.div>
+
+            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+              <motion.article {...fadeUp} className="glass-card flex flex-col p-7 md:p-8">
+                <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                  <Users className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h3 className="mb-2 text-xl font-semibold text-white">For riders</h3>
+                <p className="mb-5 text-sm text-slate-400">
+                  A comfortable seat on a route you already take, at a fraction of a cab fare.
+                </p>
+                <ul className="mb-7 space-y-3">
+                  {riderBenefits.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm text-slate-200">
+                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-cyan-400" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="brand" className="mt-auto h-11 w-full sm:w-auto sm:self-start sm:px-6">
+                  <Link to="/search">
+                    <Search className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Find a ride
+                  </Link>
+                </Button>
+              </motion.article>
+
+              <motion.article
+                {...fadeUp}
+                transition={{ delay: 0.1 }}
+                className="glass-card flex flex-col p-7 md:p-8"
+              >
+                <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
+                  <Car className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h3 className="mb-2 text-xl font-semibold text-white">For drivers</h3>
+                <p className="mb-5 text-sm text-slate-400">
+                  Fill the seats you'd otherwise drive empty and bring your travel cost down.
+                </p>
+                <ul className="mb-7 space-y-3">
+                  {driverBenefits.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm text-slate-200">
+                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="quiet" className="mt-auto h-11 w-full sm:w-auto sm:self-start sm:px-6">
+                  <Link to={offerRideTarget}>
+                    Offer a ride
+                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </motion.article>
+            </div>
           </div>
         </section>
 
-        {/* ===== FEATURES ===== */}
-        <section className="bg-white/[0.01] border-y border-white/5">
-          <div className="container mx-auto px-4 py-20 md:py-28">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-16"
-            >
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                Why <span className="text-cyan-400">RideBridge</span>?
+        {/* ===== SAFETY ===== */}
+        <section className="container mx-auto px-4 py-20 md:py-24">
+          <div className="mx-auto grid max-w-5xl gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <motion.div {...fadeUp}>
+              <p className="eyebrow mb-3">Safety</p>
+              <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
+                Know who you're travelling with
               </h2>
-              <p className="text-slate-400 max-w-xl mx-auto">
-                Built by commuters, for commuters. No surge pricing, no
-                commissions — just people helping people.
+              <p className="mb-6 leading-relaxed text-slate-400">
+                Sharing a car only works when people trust each other. These
+                checks are part of every ride on RideBridge.
               </p>
+              <div className="flex flex-wrap gap-2">
+                <span className="badge badge-teal">
+                  <Leaf className="h-3 w-3" aria-hidden="true" /> Fewer cars on the road
+                </span>
+                <span className="badge badge-teal">
+                  <Clock className="h-3 w-3" aria-hidden="true" /> Daily and one-off rides
+                </span>
+              </div>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-              {features.map((feature, i) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {safetyPoints.map((point, i) => (
                 <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  viewport={{ once: true }}
-                  className="glass-card p-7 flex gap-5"
+                  key={point.title}
+                  {...fadeUp}
+                  transition={{ delay: i * 0.08 }}
+                  className="glass-card p-5"
                 >
-                  <div className="w-12 h-12 bg-cyan-400/10 border border-cyan-400/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <feature.icon className="w-6 h-6 text-cyan-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-white mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-sm text-slate-400 leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </div>
+                  <point.icon className="mb-3 h-5 w-5 text-cyan-300" aria-hidden="true" />
+                  <h3 className="mb-1.5 text-base font-semibold text-white">{point.title}</h3>
+                  <p className="text-sm leading-relaxed text-slate-400">{point.text}</p>
                 </motion.div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ===== CTA SECTION ===== */}
-        <section className="container mx-auto px-4 py-20 md:py-28">
+        {/* ===== CTA ===== */}
+        <section className="container mx-auto px-4 pb-20 md:pb-28">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-card p-10 md:p-16 text-center max-w-3xl mx-auto"
+            {...fadeUp}
+            className="mx-auto max-w-4xl overflow-hidden rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/15 via-[#101827] to-[#101827] p-8 text-center md:p-14"
           >
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-              Ready to Share the Road?
+            <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
+              {isAuthenticated
+                ? `Where to next, ${user?.name?.split(" ")[0] || "traveller"}?`
+                : "Ready to share the road?"}
             </h2>
-            <p className="text-slate-400 mb-8 max-w-lg mx-auto">
-              Join RideBridge today. Whether you drive or ride, you're making
-              commuting better for everyone.
+            <p className="mx-auto mb-8 max-w-lg text-slate-300">
+              {isAuthenticated
+                ? "Search for a ride on your route or manage your trips from the dashboard."
+                : "Join RideBridge today. Whether you drive or ride, you're making commuting better for everyone."}
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/signup">
-                <Button
-                  size="lg"
-                  className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 font-semibold px-8 h-12"
-                >
-                  Get Started — It's Free
-                </Button>
-              </Link>
-              <Link to="/about">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-slate-600 text-slate-300 hover:bg-white/5 hover:border-slate-500 px-8 h-12"
-                >
-                  Learn More
-                </Button>
-              </Link>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild variant="brand" size="lg" className="h-12 px-8 text-base">
+                <Link to={isAuthenticated ? "/search" : "/signup"}>
+                  {isAuthenticated ? "Find a ride" : "Get started — it's free"}
+                </Link>
+              </Button>
+              <Button asChild variant="quiet" size="lg" className="h-12 px-8 text-base">
+                <Link to={isAuthenticated ? "/dashboard" : "/about"}>
+                  {isAuthenticated ? "Open dashboard" : "Learn more"}
+                </Link>
+              </Button>
             </div>
           </motion.div>
         </section>

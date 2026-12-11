@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority';
 import React from 'react';
 
 const buttonVariants = cva(
-	'inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+	'inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:pointer-events-none disabled:opacity-50',
 	{
 		variants: {
 			variant: {
@@ -17,6 +17,14 @@ const buttonVariants = cva(
           'bg-secondary text-secondary-foreground hover:bg-secondary/80',
 				ghost: 'hover:bg-accent hover:text-accent-foreground',
 				link: 'text-primary underline-offset-4 hover:underline',
+				brand:
+          'bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 shadow-sm shadow-cyan-500/10',
+				soft:
+          'bg-cyan-400/10 text-cyan-300 border border-cyan-400/25 hover:bg-cyan-400/20',
+				quiet:
+          'bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10 hover:text-white',
+				danger:
+          'bg-red-500/10 text-red-300 border border-red-500/25 hover:bg-red-500/20',
 			},
 			size: {
 				default: 'h-10 px-4 py-2',

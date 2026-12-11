@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import { createPortal } from "react-dom";
 import { MapPin, Loader2 } from "lucide-react";
 
@@ -14,15 +14,22 @@ const LocationAutocomplete = ({
   icon,
   iconColor = "text-cyan-400",
   className = "",
+  id,
+  name,
+  ariaLabel,
+  required = false,
 }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [inputValue, setInputValue] = useState(value || "");
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
   const debounceRef = useRef(null);
+  const requestRef = useRef(0);
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
+  const listId = useId();
 
   // Sync external value changes
   useEffect(() => {
@@ -40,7 +47,15 @@ const LocationAutocomplete = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Update dropdown position when showing
+  // Stop any pending lookup when the field goes away
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      requestRef.current += 1;
+    },
+    []
+  );
+
   const updateDropdownPosition = useCallback(() => {
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
@@ -65,12 +80,14 @@ const LocationAutocomplete = ({
   }, [showDropdown, updateDropdownPosition]);
 
   const fetchSuggestions = useCallback(async (query) => {
-    if (!query || query.length < 2) {
+    if (!query || query.trim().length < 2) {
       setSuggestions([]);
       setShowDropdown(false);
       return;
     }
 
+    // Ignore answers that arrive after a newer keystroke
+    const requestId = ++requestRef.current;
     setIsLoading(true);
     try {
       const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
@@ -79,34 +96,27 @@ const LocationAutocomplete = ({
 
       const res = await fetch(url);
       const data = await res.json();
+      if (requestId !== requestRef.current) return;
 
-      if (data.features && data.features.length > 0) {
-        const results = data.features.map((feature) => {
-          const props = feature.properties;
-          const parts = [
-            props.name,
-            props.city || props.district,
-            props.state,
-          ].filter(Boolean);
-          const unique = [...new Set(parts)];
-          return {
-            display: unique.join(", "),
-            name: props.name || "",
-            city: props.city || props.district || "",
-            state: props.state || "",
-          };
-        });
-        setSuggestions(results);
-        setShowDropdown(true);
-      } else {
-        setSuggestions([]);
-        setShowDropdown(false);
-      }
+      const results = (data.features || []).map((feature) => {
+        const props = feature.properties;
+        const parts = [props.name, props.city || props.district, props.state].filter(Boolean);
+        const unique = [...new Set(parts)];
+        return {
+          display: unique.join(", "),
+          name: props.name || "",
+          city: props.city || props.district || "",
+          state: props.state || "",
+        };
+      });
+      setSuggestions(results);
+      setActiveIndex(-1);
+      setShowDropdown(results.length > 0);
     } catch (error) {
-      console.error("Photon API error:", error);
-      setSuggestions([]);
+      // Suggestions are a convenience; typing a place by hand still works
+      if (requestId === requestRef.current) setSuggestions([]);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestRef.current) setIsLoading(false);
     }
   }, []);
 
@@ -126,75 +136,112 @@ const LocationAutocomplete = ({
     onChange(suggestion.display);
     setShowDropdown(false);
     setSuggestions([]);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = (e) => {
+    if (!showDropdown || suggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+    } else if (e.key === "Enter" && activeIndex >= 0) {
+      e.preventDefault();
+      handleSelect(suggestions[activeIndex]);
+    } else if (e.key === "Escape") {
+      setShowDropdown(false);
+    }
   };
 
   const IconComponent = icon || MapPin;
+  const isOpen = showDropdown && suggestions.length > 0;
 
-  const dropdown =
-    showDropdown && suggestions.length > 0
-      ? createPortal(
-          <div
-            style={{
-              position: "fixed",
-              top: dropdownPos.top,
-              left: dropdownPos.left,
-              width: dropdownPos.width,
-              zIndex: 9999,
-            }}
-            className="bg-[#0f1729] border border-white/10 rounded-xl shadow-2xl shadow-black/50 overflow-hidden"
-          >
-            {suggestions.map((suggestion, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  handleSelect(suggestion);
-                }}
-                className="w-full px-4 py-2.5 text-left hover:bg-white/[0.06] transition-colors flex items-center gap-3 border-b border-white/5 last:border-0"
-              >
-                <MapPin className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm text-white truncate">
-                    {suggestion.name}
+  const dropdown = isOpen
+    ? createPortal(
+        <ul
+          id={listId}
+          role="listbox"
+          style={{
+            position: "fixed",
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+            zIndex: 9999,
+          }}
+          className="overflow-hidden rounded-xl border border-white/10 bg-[#0f1729] shadow-2xl shadow-black/50"
+        >
+          {suggestions.map((suggestion, idx) => (
+            <li
+              key={`${suggestion.display}-${idx}`}
+              id={`${listId}-option-${idx}`}
+              role="option"
+              aria-selected={idx === activeIndex}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                handleSelect(suggestion);
+              }}
+              onMouseEnter={() => setActiveIndex(idx)}
+              className={`flex w-full cursor-pointer items-center gap-3 border-b border-white/5 px-4 py-3 text-left transition-colors last:border-0 ${
+                idx === activeIndex ? "bg-white/[0.08]" : ""
+              }`}
+            >
+              <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-sm text-white">{suggestion.name}</p>
+                {(suggestion.city || suggestion.state) && (
+                  <p className="truncate text-xs text-slate-400">
+                    {[suggestion.city, suggestion.state].filter(Boolean).join(", ")}
                   </p>
-                  {(suggestion.city || suggestion.state) && (
-                    <p className="text-xs text-slate-500 truncate">
-                      {[suggestion.city, suggestion.state]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>,
-          document.body
-        )
-      : null;
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>,
+        document.body
+      )
+    : null;
 
   return (
     <div ref={wrapperRef} className={`relative ${className}`}>
       <IconComponent
-        className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${iconColor} pointer-events-none`}
+        className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${iconColor}`}
         style={{ zIndex: 1 }}
+        aria-hidden="true"
       />
       <input
         ref={inputRef}
+        id={id}
+        name={name}
         type="text"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-autocomplete="list"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listId : undefined}
+        aria-activedescendant={
+          isOpen && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined
+        }
+        required={required}
         value={inputValue}
         onChange={handleInputChange}
+        onKeyDown={handleKeyDown}
         onFocus={() => {
           if (suggestions.length > 0) setShowDropdown(true);
           updateDropdownPosition();
         }}
+        onBlur={() => setShowDropdown(false)}
         placeholder={placeholder}
-        className="input-field pl-10"
+        className="input-field pl-10 pr-9"
         autoComplete="off"
       />
 
       {isLoading && (
-        <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 animate-spin pointer-events-none" />
+        <Loader2
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400"
+          aria-hidden="true"
+        />
       )}
 
       {dropdown}

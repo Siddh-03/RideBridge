@@ -1,78 +1,88 @@
 import React, { useState, useEffect } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Car, LogIn, Menu, X, Bell, User, Shield } from "lucide-react";
+import { Menu, X, LogOut, Search, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import Logo from "@/components/Logo";
+import UserAvatar from "@/components/ui/UserAvatar";
 
-const baseNavLinks = [
+const publicLinks = [
   { to: "/", label: "Home" },
   { to: "/search", label: "Find Rides" },
   { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
-  { to: "/dashboard", label: "Dashboard" },
+  { to: "/contact", label: "Help" },
 ];
 
 const Header = () => {
   const { isAuthenticated, user, logout, loading } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const location = useLocation();
 
-  // Add Admin link for admin users
-  const navLinks = user?.userType === "admin"
-    ? [...baseNavLinks, { to: "/admin", label: "Admin" }]
-    : baseNavLinks;
+  const navLinks = [
+    ...publicLinks,
+    ...(isAuthenticated ? [{ to: "/dashboard", label: "Dashboard" }] : []),
+    ...(user?.userType === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+  ];
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => setScrolled(window.scrollY > 12);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Close the drawer when the route changes
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Lock page scroll and allow Escape to close while the drawer is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const navLinkClasses = ({ isActive }) =>
-    `relative text-sm font-medium transition-all duration-200 px-1 py-1 ${
-      isActive
-        ? "text-cyan-400"
-        : "text-slate-300 hover:text-white"
+    `relative rounded-md px-1 py-1.5 text-sm font-medium transition-colors duration-200 ${
+      isActive ? "text-cyan-300" : "text-slate-300 hover:text-white"
     }`;
 
   return (
     <>
-      <motion.header
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ type: "spring", stiffness: 80, damping: 20 }}
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+      <header
+        className={`sticky top-0 z-40 w-full border-b transition-colors duration-300 ${
           scrolled
-            ? "bg-[#0a0e17]/90 backdrop-blur-xl border-b border-white/5 shadow-lg shadow-black/20"
-            : "bg-transparent"
+            ? "border-white/10 bg-[#0a0e17]/90 shadow-lg shadow-black/20 backdrop-blur-xl"
+            : "border-transparent bg-[#0a0e17]/40 backdrop-blur-sm"
         }`}
       >
         <div className="container mx-auto flex h-16 items-center justify-between px-4 cut:px-6">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 group"
-          >
-            <div className="w-9 h-9 bg-cyan-400 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Car className="h-5 w-5 text-slate-950" />
-            </div>
-            <span className="text-xl font-bold text-white tracking-tight">
-              Ride<span className="text-cyan-400">Bridge</span>
-            </span>
+          <Link to="/" aria-label="RideBridge home" className="rounded-lg">
+            <Logo />
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden cut:flex items-center gap-6">
+          {/* Desktop navigation */}
+          <nav aria-label="Main" className="hidden items-center gap-6 cut:flex">
             {navLinks.map(({ to, label }) => (
-              <NavLink to={to} key={to} className={navLinkClasses}>
+              <NavLink to={to} key={to} end={to === "/"} className={navLinkClasses}>
                 {({ isActive }) => (
                   <>
                     {label}
                     {isActive && (
-                      <motion.div
+                      <motion.span
                         layoutId="nav-indicator"
-                        className="absolute -bottom-1 left-0 right-0 h-0.5 bg-cyan-400 rounded-full"
+                        className="absolute -bottom-0.5 left-0 right-0 h-0.5 rounded-full bg-cyan-400"
                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -82,20 +92,18 @@ const Header = () => {
             ))}
           </nav>
 
-          {/* Desktop Auth */}
-          <div className="hidden cut:flex items-center gap-3">
-            {!loading && isAuthenticated ? (
-              <div className="flex items-center gap-3">
+          {/* Desktop account area */}
+          <div className="hidden min-w-[150px] items-center justify-end gap-2 cut:flex">
+            {loading ? (
+              <div className="skeleton h-9 w-36" aria-hidden="true" />
+            ) : isAuthenticated ? (
+              <>
                 <Link
                   to="/dashboard"
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5"
                 >
-                  <div className="w-8 h-8 bg-cyan-400/15 border border-cyan-400/30 rounded-full flex items-center justify-center">
-                    <span className="text-cyan-400 font-semibold text-sm">
-                      {user?.name?.charAt(0)?.toUpperCase()}
-                    </span>
-                  </div>
-                  <span className="text-sm text-slate-300 font-medium">
+                  <UserAvatar name={user?.name} size="sm" />
+                  <span className="max-w-[120px] truncate text-sm font-medium text-slate-200">
                     {user?.name?.split(" ")[0]}
                   </span>
                 </Link>
@@ -103,48 +111,39 @@ const Header = () => {
                   onClick={logout}
                   variant="ghost"
                   size="sm"
-                  className="text-slate-400 hover:text-red-400 hover:bg-red-400/10 text-sm"
+                  className="text-slate-300 hover:bg-red-400/10 hover:text-red-300"
                 >
-                  Logout
+                  <LogOut className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Log out
                 </Button>
-              </div>
+              </>
             ) : (
-              !loading && (
-                <div className="flex items-center gap-2">
-                  <Link to="/login">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-slate-300 hover:text-white hover:bg-white/5 text-sm"
-                    >
-                      Log in
-                    </Button>
-                  </Link>
-                  <Link to="/signup">
-                    <Button
-                      size="sm"
-                      className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 text-sm font-semibold px-4"
-                    >
-                      Sign Up
-                    </Button>
-                  </Link>
-                </div>
-              )
+              <>
+                <Button asChild variant="ghost" size="sm" className="text-slate-200 hover:bg-white/5 hover:text-white">
+                  <Link to="/login">Log in</Link>
+                </Button>
+                <Button asChild variant="brand" size="sm" className="px-4">
+                  <Link to="/signup">Sign up</Link>
+                </Button>
+              </>
             )}
           </div>
 
-          {/* Mobile Hamburger */}
+          {/* Mobile menu button */}
           <button
-            className="flex cut:hidden items-center justify-center text-slate-300 p-2 rounded-lg hover:bg-white/5 transition-colors"
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-200 transition-colors hover:bg-white/5 cut:hidden"
             onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open Menu"
+            aria-label="Open menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-menu"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
-      </motion.header>
+      </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <>
@@ -152,102 +151,94 @@ const Header = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm"
               onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
             />
-            <motion.nav
+            <motion.div
+              id="mobile-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 300, damping: 35 }}
-              className="fixed top-0 right-0 h-full w-72 bg-[#0f1729] border-l border-white/5 z-50 flex flex-col"
+              className="fixed right-0 top-0 z-50 flex h-full w-[min(20rem,88vw)] flex-col border-l border-white/10 bg-[#0f1729]"
             >
-              <div className="flex justify-between items-center px-5 py-4 border-b border-white/5">
-                <span className="flex items-center gap-2 text-lg font-bold text-white">
-                  <div className="w-8 h-8 bg-cyan-400 rounded-lg flex items-center justify-center">
-                    <Car className="h-4 w-4 text-slate-950" />
-                  </div>
-                  RideBridge
-                </span>
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                <Logo markClassName="h-8 w-8" textClassName="text-lg" />
                 <button
+                  type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-slate-400 p-1.5 rounded-lg hover:bg-white/5"
-                  aria-label="Close Menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/5"
+                  aria-label="Close menu"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="flex flex-col gap-1 px-3 py-4">
+              <nav aria-label="Mobile" className="flex flex-col gap-1 px-3 py-4">
                 {navLinks.map(({ to, label }) => (
                   <NavLink
                     key={to}
                     to={to}
+                    end={to === "/"}
                     className={({ isActive }) =>
-                      `px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      `rounded-lg px-3 py-3 text-base font-medium transition-colors ${
                         isActive
-                          ? "bg-cyan-400/10 text-cyan-400"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white"
+                          ? "bg-cyan-400/10 text-cyan-300"
+                          : "text-slate-200 hover:bg-white/5 hover:text-white"
                       }`
                     }
-                    onClick={() => setMobileMenuOpen(false)}
                   >
                     {label}
                   </NavLink>
                 ))}
-              </div>
+              </nav>
 
-              <div className="mt-auto px-3 py-4 border-t border-white/5">
-                {!loading && isAuthenticated ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 px-3 py-2">
-                      <div className="w-10 h-10 bg-cyan-400/15 border border-cyan-400/30 rounded-full flex items-center justify-center">
-                        <span className="text-cyan-400 font-semibold">
-                          {user?.name?.charAt(0)?.toUpperCase()}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="text-white text-sm font-medium">{user?.name}</p>
-                        <p className="text-slate-400 text-xs capitalize">{user?.userType}</p>
+              <div className="mt-auto space-y-3 border-t border-white/10 px-4 py-5">
+                {loading ? null : isAuthenticated ? (
+                  <>
+                    <div className="flex items-center gap-3 px-1">
+                      <UserAvatar name={user?.name} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-white">{user?.name}</p>
+                        <p className="text-xs capitalize text-slate-400">{user?.userType}</p>
                       </div>
                     </div>
-                    <Button
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        logout();
-                      }}
-                      variant="ghost"
-                      size="sm"
-                      className="w-full text-red-400 hover:bg-red-400/10 hover:text-red-300 text-sm"
-                    >
-                      Logout
+                    <Button asChild variant="brand" className="h-11 w-full">
+                      <Link to={user?.userType === "driver" ? "/dashboard" : "/search"}>
+                        {user?.userType === "driver" ? (
+                          <>
+                            <LayoutDashboard className="mr-2 h-4 w-4" aria-hidden="true" />
+                            My rides
+                          </>
+                        ) : (
+                          <>
+                            <Search className="mr-2 h-4 w-4" aria-hidden="true" />
+                            Find a ride
+                          </>
+                        )}
+                      </Link>
                     </Button>
-                  </div>
+                    <Button onClick={logout} variant="danger" className="h-11 w-full">
+                      <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+                      Log out
+                    </Button>
+                  </>
                 ) : (
-                  !loading && (
-                    <div className="space-y-2">
-                      <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="w-full text-slate-300 hover:text-white hover:bg-white/5 text-sm"
-                        >
-                          Log in
-                        </Button>
-                      </Link>
-                      <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>
-                        <Button
-                          size="sm"
-                          className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300 text-sm font-semibold"
-                        >
-                          Sign Up Free
-                        </Button>
-                      </Link>
-                    </div>
-                  )
+                  <>
+                    <Button asChild variant="brand" className="h-11 w-full">
+                      <Link to="/signup">Sign up free</Link>
+                    </Button>
+                    <Button asChild variant="quiet" className="h-11 w-full">
+                      <Link to="/login">Log in</Link>
+                    </Button>
+                  </>
                 )}
               </div>
-            </motion.nav>
+            </motion.div>
           </>
         )}
       </AnimatePresence>

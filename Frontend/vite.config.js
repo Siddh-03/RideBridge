@@ -198,7 +198,8 @@ export default defineConfig({
   plugins: [
     ...(isDev ? [inlineEditPlugin(), editModeDevPlugin()] : []),
     react(),
-    addTransformIndexHtml,
+    // The editor error-reporting hooks are only useful during development
+    ...(isDev ? [addTransformIndexHtml] : []),
   ],
   server: {
     cors: true,

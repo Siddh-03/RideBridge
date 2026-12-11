@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
-import { useAuth } from "./AuthContext";
+import React, { createContext, useCallback, useContext, useState } from "react";
 
 const ChatContext = createContext();
 
@@ -9,8 +8,6 @@ export const ChatProvider = ({ children }) => {
   const [isChatOpen, setIsChatOpen] = useState(false);
   // activeChat will hold { rideId, recipient }
   const [activeChat, setActiveChat] = useState(null);
-  const { user } = useAuth();
-
   const openChat = (chatDetails) => {
     let rideData = chatDetails.ride; // From SearchPage
     let recipientData = chatDetails.recipient; // From Inbox
@@ -28,10 +25,10 @@ export const ChatProvider = ({ children }) => {
     setIsChatOpen(true);
   };
 
-  const closeChat = () => {
+  const closeChat = useCallback(() => {
     setIsChatOpen(false);
     setActiveChat(null);
-  };
+  }, []);
 
   return (
     <ChatContext.Provider

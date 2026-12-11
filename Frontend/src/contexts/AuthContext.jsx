@@ -10,8 +10,6 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import api from "../lib/api";
-import { auth } from "@/firebase";
-import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 
 const AuthContext = createContext();
 
@@ -47,7 +45,13 @@ export const AuthProvider = ({ children }) => {
     loadUser();
   }, [loadUser]);
 
-  const signup = async (formData) => {
+  // Only follow in-app paths, never an absolute URL passed in a link
+  const safePath = (path) =>
+    typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
+      ? path
+      : "/dashboard";
+
+  const signup = async (formData, redirectTo) => {
     try {
       const res = await api.post("/auth/register", formData);
       localStorage.setItem("token", res.data.token);
@@ -56,10 +60,11 @@ export const AuthProvider = ({ children }) => {
         title: "Account Created",
         description: `Welcome, ${res.data.name}!`,
       });
-      navigate("/dashboard");
+      navigate(safePath(redirectTo));
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.message || "An unexpected error occurred.";
+      const errorMessage = err.response
+        ? err.response.data?.message || "An unexpected error occurred."
+        : "We couldn't reach the server. Check your connection and try again.";
       toast({
         title: "Signup Failed",
         description: errorMessage,
@@ -68,16 +73,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const login = async ({ emailOrMobile, password }) => {
+  const login = async ({ emailOrMobile, password }, redirectTo) => {
     try {
       const res = await api.post("/auth/login", { emailOrMobile, password });
       localStorage.setItem("token", res.data.token);
       await loadUser();
       toast({ title: "Login Successful" });
-      navigate("/dashboard");
+      navigate(safePath(redirectTo));
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.message || "Invalid credentials.";
+      const errorMessage = err.response
+        ? err.response.data?.message || "Invalid credentials."
+        : "We couldn't reach the server. Check your connection and try again.";
       toast({
         title: "Login Failed",
         description: errorMessage,
@@ -90,6 +96,12 @@ export const AuthProvider = ({ children }) => {
 
   const sendOTP = async (phoneNumber) => {
     try {
+      // Firebase is only needed for OTP login, so load it on demand
+      const [{ auth }, { RecaptchaVerifier, signInWithPhoneNumber }] = await Promise.all([
+        import("@/firebase"),
+        import("firebase/auth"),
+      ]);
+
       // Always clear old verifier first
       if (window.recaptchaVerifier) {
         try {
@@ -162,7 +174,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const verifyOTP = async (otpCode) => {
+  const verifyOTP = async (otpCode, redirectTo) => {
     if (!otpData) {
       toast({
         title: "Error",
@@ -186,7 +198,7 @@ export const AuthProvider = ({ children }) => {
       setMobileForOtp("");
 
       toast({ title: "Login Successful" });
-      navigate("/dashboard");
+      navigate(safePath(redirectTo));
     } catch (error) {
       console.error("OTP Verify Error:", error);
       toast({
