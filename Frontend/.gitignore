@@ -1,2 +1,5 @@
 /node_modules
 /src/components/dashboard.zip
+vite.config.js.timestamp-*.mjs
+.env
+.env.local
