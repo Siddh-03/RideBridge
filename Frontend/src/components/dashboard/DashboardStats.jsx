@@ -1,35 +1,33 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Car, Users, DollarSign, Star } from "lucide-react";
+import { Car, Users, IndianRupee, Star } from "lucide-react";
+import { summariseBookings, formatINR } from "@/lib/rideUtils";
 
-const DashboardStats = ({ rides = [], user }) => {
+const DashboardStats = ({ rides = [], bookings = [], user }) => {
   if (!user) return null;
+
+  const isDriver = user.userType === "driver";
+  const { confirmedCount, totalValue, uniqueDrivers } = summariseBookings(bookings);
 
   const stats = [
     {
       icon: Car,
-      label: user.userType === "driver" ? "Rides Offered" : "Rides Taken",
-      value: rides.length,
+      label: isDriver ? "Rides Offered" : "Rides Booked",
+      value: isDriver ? rides.length : confirmedCount,
       color: "text-cyan-400",
       borderColor: "border-cyan-400/20",
     },
     {
       icon: Users,
       label: user.userType === "driver" ? "Passengers" : "Drivers Met",
-      value:
-        user.userType === "driver"
-          ? rides.reduce((sum, ride) => sum + (ride.bookings?.filter(b => b.status === "confirmed")?.length || 0), 0)
-          : rides.length,
+      value: isDriver ? confirmedCount : uniqueDrivers,
       color: "text-amber-400",
       borderColor: "border-amber-400/20",
     },
     {
-      icon: DollarSign,
+      icon: IndianRupee,
       label: user.userType === "driver" ? "Earnings" : "Total Spent",
-      value: `₹${rides.reduce((sum, ride) => {
-        const confirmedBookings = ride.bookings?.filter(b => b.status === "confirmed") || [];
-        return sum + (confirmedBookings.length > 0 ? ride.price * confirmedBookings.length : 0);
-      }, 0)}`,
+      value: formatINR(totalValue),
       color: "text-teal-400",
       borderColor: "border-teal-400/20",
     },

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
+import { isRidePast } from "@/lib/rideUtils";
 
 // ========== REVIEW MODAL ==========
 const ReviewModal = ({ ride, onClose, onSubmitted }) => {
@@ -158,7 +159,9 @@ const ReviewModal = ({ ride, onClose, onSubmitted }) => {
 
 // ========== RIDE CARD ==========
 const RideCard = ({ ride, userType, onDelete, onEdit, onCancelBooking, onRate, reviewed }) => {
-  const isPast = new Date(ride.date) < new Date();
+  const isPast = isRidePast(ride);
+  const driverName = ride.driver?.name || ride.driverName;
+  const driverRating = ride.driver?.rating ?? ride.driverRating;
 
   return (
     <motion.div
@@ -198,7 +201,7 @@ const RideCard = ({ ride, userType, onDelete, onEdit, onCancelBooking, onRate, r
               <div className="flex items-center gap-1.5 text-slate-400">
                 <Users className="w-3.5 h-3.5" />
                 <span>
-                  {ride.bookings?.length || 0}/{ride.availableSeats} booked
+                  {ride.availableSeats} {ride.availableSeats === 1 ? "seat" : "seats"} left
                 </span>
               </div>
             ) : (
@@ -209,16 +212,19 @@ const RideCard = ({ ride, userType, onDelete, onEdit, onCancelBooking, onRate, r
           </div>
 
           {/* Driver Info (for riders) */}
-          {userType === "rider" && ride.driverName && (
+          {userType === "rider" && driverName && (
             <div className="flex items-center gap-2 mt-2">
               <div className="w-6 h-6 bg-cyan-400/10 rounded-full text-xs flex items-center justify-center text-cyan-400 font-semibold">
-                {ride.driverName?.charAt(0)}
+                {driverName.charAt(0)}
               </div>
-              <span className="text-sm text-slate-300">{ride.driverName}</span>
-              {ride.driverRating && (
+              <span className="text-sm text-slate-300">{driverName}</span>
+              {ride.bookingStatus === "pending" && (
+                <span className="badge badge-amber text-xs">Awaiting driver</span>
+              )}
+              {driverRating && (
                 <div className="flex items-center gap-0.5">
                   <Star className="w-3 h-3 text-amber-400 fill-current" />
-                  <span className="text-xs text-slate-400">{ride.driverRating}</span>
+                  <span className="text-xs text-slate-400">{Number(driverRating).toFixed(1)}</span>
                 </div>
               )}
             </div>
@@ -260,7 +266,9 @@ const RideCard = ({ ride, userType, onDelete, onEdit, onCancelBooking, onRate, r
 
           {isPast && (
             userType === "rider" ? (
-              reviewed ? (
+              ride.bookingStatus === "pending" ? (
+                <span className="badge text-xs">Not confirmed</span>
+              ) : reviewed ? (
                 <span className="badge badge-teal text-xs flex items-center gap-1">
                   <Star className="w-3 h-3 fill-current" /> Reviewed
                 </span>

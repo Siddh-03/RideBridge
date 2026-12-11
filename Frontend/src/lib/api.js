@@ -29,15 +29,26 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Handle unauthorized access (e.g., expired token)
+    const status = error.response?.status;
+    const url = error.config?.url || "";
+    // A 401 from the login/signup endpoints just means wrong credentials;
+    // only treat it as an expired session when a token was actually sent.
+    const isAuthAttempt = /\/auth\/(login|register|otp-login)/.test(url);
+    const hadToken = Boolean(localStorage.getItem("token"));
+
+    if (status === 401 && hadToken && !isAuthAttempt) {
       localStorage.removeItem("token");
-      window.location.href = "/login";
       toast({
         title: "Session Expired",
         description: "Please log in again.",
         variant: "destructive",
       });
+      if (window.location.pathname !== "/login") {
+        // Give the toast a moment to be seen before leaving the page
+        setTimeout(() => {
+          window.location.href = "/login";
+        }, 1200);
+      }
     }
     return Promise.reject(error);
   }

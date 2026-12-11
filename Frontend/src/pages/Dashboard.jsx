@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
+import { bookingsToRides } from "@/lib/rideUtils";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardStats from "@/components/dashboard/DashboardStats";
 import RideHistory from "@/components/dashboard/RideHistory";
@@ -18,6 +19,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   const [rides, setRides] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [ridesLoading, setRidesLoading] = useState(true);
   const [activeSection, setActiveSection] = useState("rides");
 
@@ -33,10 +35,19 @@ const Dashboard = () => {
     const fetchRides = async () => {
       setRidesLoading(true);
       try {
-        const endpoint =
-          user.userType === "driver" ? "/rides/my-offered" : "/rides/my-booked";
-        const res = await api.get(endpoint);
-        setRides(res.data);
+        if (user.userType === "driver") {
+          const [ridesRes, bookingsRes] = await Promise.all([
+            api.get("/rides/my-offered"),
+            api.get("/bookings/driver"),
+          ]);
+          setRides(ridesRes.data);
+          setBookings(bookingsRes.data);
+        } else {
+          // A rider's rides are the rides they have requested or booked
+          const res = await api.get("/bookings/rider");
+          setBookings(res.data);
+          setRides(bookingsToRides(res.data));
+        }
       } catch (error) {
         console.error("Failed to fetch rides", error);
       } finally {
@@ -72,7 +83,7 @@ const Dashboard = () => {
 
       <div className="container mx-auto px-4 py-8">
         <DashboardHeader user={user} />
-        <DashboardStats rides={rides} user={user} />
+        <DashboardStats rides={rides} bookings={bookings} user={user} />
 
         {/* Section Tabs */}
         <div className="flex gap-1 bg-white/[0.03] border border-white/5 rounded-xl p-1 mb-6 overflow-x-auto">

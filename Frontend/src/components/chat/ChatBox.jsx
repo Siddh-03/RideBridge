@@ -23,10 +23,16 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
   useEffect(() => {
     if (!isOpen || !rideId) return;
 
+    // Start clean so messages from a previously opened chat never leak in
+    setMessages([]);
+    setConversationId(null);
+
     const fetchMessages = async () => {
       setIsLoading(true);
       try {
-        const res = await api.get(`/chat/ride/${rideId}`);
+        const res = await api.get(`/chat/ride/${rideId}`, {
+          params: recipient?._id ? { with: recipient._id } : undefined,
+        });
         setMessages(res.data);
         if (res.data.length > 0) {
           setConversationId(res.data[0].conversationId);
@@ -38,33 +44,39 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
       }
     };
     fetchMessages();
-  }, [isOpen, rideId]);
+  }, [isOpen, rideId, recipient?._id]);
 
   useEffect(() => {
     if (!socket) return;
 
     const handleReceiveMessage = (newMessage) => {
-      if (messages.length === 0 && !conversationId) {
-        setConversationId(newMessage.conversationId);
-      }
-      if (
-        newMessage.conversationId === conversationId ||
-        (messages.length === 0 && conversationId === null)
-      ) {
-        setMessages((prev) => [...prev, newMessage]);
-      }
+      // Until the first message arrives we do not know the conversation id,
+      // so match on the two people talking instead.
+      const people = [String(newMessage.sender), String(newMessage.receiver)];
+      const isThisChat = conversationId
+        ? newMessage.conversationId === conversationId
+        : people.includes(String(recipient?._id)) &&
+          people.includes(String(user?._id));
+      if (!isThisChat) return;
+
+      if (!conversationId) setConversationId(newMessage.conversationId);
+      setMessages((prev) =>
+        prev.some((m) => m._id === newMessage._id) ? prev : [...prev, newMessage]
+      );
+    };
+
+    const handleChatError = (error) => {
+      toast({ title: error.message, variant: "destructive" });
     };
 
     socket.on("receiveMessage", handleReceiveMessage);
-    socket.on("chatError", (error) => {
-      toast({ title: error.message, variant: "destructive" });
-    });
+    socket.on("chatError", handleChatError);
 
     return () => {
       socket.off("receiveMessage", handleReceiveMessage);
-      socket.off("chatError");
+      socket.off("chatError", handleChatError);
     };
-  }, [socket, messages, conversationId]);
+  }, [socket, conversationId, recipient?._id, user?._id]);
 
   useEffect(() => {
     scrollToBottom();
@@ -77,7 +89,7 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
     socket.emit("sendMessage", {
       rideId: rideId,
       receiverId: recipient._id,
-      body: input,
+      body: input.trim(),
     });
 
     setInput("");

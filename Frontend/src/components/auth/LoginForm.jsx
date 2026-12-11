@@ -1,6 +1,6 @@
 // src/components/auth/LoginForm.jsx
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -9,13 +9,18 @@ import PasswordInput from "@/components/auth/PasswordInput";
 import OtpForm from "@/components/auth/OtpForm";
 
 const LoginForm = () => {
-  const { login, sendOTP, otpData, mobileForOtp } = useAuth();
+  const { login, sendOTP, mobileForOtp, isAuthenticated, loading } = useAuth();
   const [formData, setFormData] = useState({ emailOrMobile: "", password: "" });
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [loginMode, setLoginMode] = useState("password"); // "password" | "otp"
   const [otpSent, setOtpSent] = useState(false);
   const navigate = useNavigate();
+
+  // Already signed in? Go straight to the dashboard.
+  useEffect(() => {
+    if (!loading && isAuthenticated) navigate("/dashboard", { replace: true });
+  }, [loading, isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -138,7 +143,7 @@ const LoginForm = () => {
                   <input
                     type="tel"
                     value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     placeholder="Enter 10-digit number"
                     maxLength="10"
                     className="input-field flex-1"

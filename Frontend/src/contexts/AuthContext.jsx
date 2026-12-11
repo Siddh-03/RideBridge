@@ -32,7 +32,12 @@ export const AuthProvider = ({ children }) => {
         setUser(res.data);
       } catch (err) {
         console.error("Failed to load user", err);
-        localStorage.removeItem("token");
+        // Only drop the token when the server rejected it; a network blip
+        // should not log the user out.
+        if (err.response?.status === 401 || err.response?.status === 404) {
+          localStorage.removeItem("token");
+        }
+        setUser(null);
       }
     }
     setLoading(false);
@@ -196,7 +201,11 @@ export const AuthProvider = ({ children }) => {
     setOtpData(null);
     setMobileForOtp("");
     if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
+      try {
+        window.recaptchaVerifier.clear();
+      } catch (e) {
+        // the widget may already be gone; nothing to clean up
+      }
       window.recaptchaVerifier = null;
     }
   };
@@ -212,7 +221,8 @@ export const AuthProvider = ({ children }) => {
   const updateUser = async (profileData) => {
     try {
       const res = await api.put("/users/profile", profileData);
-      setUser(res.data);
+      // Merge so fields the endpoint does not echo back are kept
+      setUser((prev) => ({ ...prev, ...res.data }));
       toast({
         title: "Profile Updated",
         description: "Your information has been saved.",

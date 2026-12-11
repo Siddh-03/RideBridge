@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-
 :root {
   --background: 220 20% 6%;
   --foreground: 210 20% 95%;
@@ -36,6 +34,8 @@
   --rb-slate-600: #3d4f6b;
   --rb-slate-400: #8899b3;
   --rb-slate-300: #b0bfd4;
+
+  color-scheme: dark;
 }
 
 * {

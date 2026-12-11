@@ -7,6 +7,7 @@ import RideList from "./RideList";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api"; // Import api
 import { toast } from "@/components/ui/use-toast"; // Import toast
+import { isRidePast } from "@/lib/rideUtils";
 
 const RideHistory = ({ rides = [], setRides = () => {} }) => {
   const { user } = useAuth();
@@ -78,44 +79,19 @@ const RideHistory = ({ rides = [], setRides = () => {} }) => {
     }
   };
 
-  // Corrected to use API
-  const handleCancelBooking = async (rideId, bookingId) => {
-    // Note: You might need to adjust this logic depending on your API
-    // This assumes a rider cancels their *own* booking.
+  // A rider cancels their own booking for a ride
+  const handleCancelBooking = async (rideId) => {
+    const ride = rides.find((r) => r._id === rideId);
+    if (!ride?.bookingId) {
+      toast({ title: "Booking not found", variant: "destructive" });
+      return;
+    }
     if (!window.confirm("Are you sure you want to cancel this booking?")) {
       return;
     }
     try {
-      // Find the booking ID for the current user
-      const ride = rides.find((r) => r._id === rideId);
-      const myBooking = ride?.bookings.find((b) => b.userId === user._id);
-
-      if (!myBooking) {
-        toast({ title: "Booking not found", variant: "destructive" });
-        return;
-      }
-
-      await api.put(`/rides/${rideId}/bookings/${myBooking._id}`, {
-        status: "cancelled",
-      });
-
-      // Update state to reflect cancellation
-      setRides((prevRides) =>
-        prevRides.map((r) =>
-          r._id === rideId
-            ? {
-                ...r,
-                bookings: r.bookings.filter((b) => b.userId !== user._id),
-                // Add back seats if it was confirmed
-                availableSeats:
-                  myBooking.status === "confirmed"
-                    ? r.availableSeats + myBooking.seatsBooked
-                    : r.availableSeats,
-              }
-            : r
-        )
-      );
-
+      await api.put(`/bookings/${ride.bookingId}/cancel`);
+      setRides((prevRides) => prevRides.filter((r) => r._id !== rideId));
       toast({ title: "Booking Cancelled" });
     } catch (error) {
       toast({
@@ -142,9 +118,8 @@ const RideHistory = ({ rides = [], setRides = () => {} }) => {
   ];
   const tabs = user?.userType === "driver" ? driverTabs : riderTabs;
 
-  const now = new Date();
-  const activeRides = rides.filter((ride) => new Date(ride.date) >= now);
-  const pastRides = rides.filter((ride) => new Date(ride.date) < now);
+  const activeRides = rides.filter((ride) => !isRidePast(ride));
+  const pastRides = rides.filter((ride) => isRidePast(ride));
 
   return (
     <div className="space-y-6">

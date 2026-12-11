@@ -1,6 +1,6 @@
 // src/App.jsx
-import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Header from "@/components/Header";
@@ -17,6 +17,15 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import { SocketProvider } from "./contexts/SocketContext";
 import { ChatProvider, useChat } from "./contexts/ChatContext";
 
+// Start every page at the top instead of keeping the previous scroll position
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 // ------------------ AppContent ------------------
 function AppContent() {
   // ✅ Priority to first file: using ChatContext state
@@ -25,6 +34,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col wave-pattern">
+      <ScrollToTop />
       <Header />
 
       <main className="flex-1">

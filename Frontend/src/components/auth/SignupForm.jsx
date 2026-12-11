@@ -1,12 +1,13 @@
 // src/components/auth/SignupForm.jsx
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Car, User, ChevronRight, ChevronLeft, ShieldCheck, ShieldAlert } from "lucide-react";
 import PasswordInput from "@/components/auth/PasswordInput";
 import { toast } from "@/components/ui/use-toast";
+import { validateMobile } from "@/lib/validators";
 
 // Verhoeff Algorithm for Aadhaar validation
 const vD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
@@ -25,8 +26,13 @@ function isValidDL(val) {
 }
 
 const SignupForm = () => {
-  const { signup } = useAuth();
+  const { signup, isAuthenticated, loading } = useAuth();
   const navigate = useNavigate();
+
+  // Already signed in? Go straight to the dashboard.
+  useEffect(() => {
+    if (!loading && isAuthenticated) navigate("/dashboard", { replace: true });
+  }, [loading, isAuthenticated, navigate]);
   const [step, setStep] = useState(1); // 1: role, 2: details, 3: vehicle (drivers)
   const [isLoading, setIsLoading] = useState(false);
 
@@ -62,8 +68,13 @@ const SignupForm = () => {
       toast({ title: "Password must be at least 6 characters", variant: "destructive" });
       return;
     }
-    if (formData.mobile.length < 10) {
+    if (!validateMobile(formData.mobile)) {
       toast({ title: "Enter a valid 10-digit mobile number", variant: "destructive" });
+      return;
+    }
+
+    if (formData.aadhar && !isValidAadhar(formData.aadhar)) {
+      toast({ title: "Please enter a valid Aadhaar number or leave it empty", variant: "destructive" });
       return;
     }
 
@@ -75,6 +86,10 @@ const SignupForm = () => {
   };
 
   const handleSubmit = async () => {
+    if (formData.userType === "driver" && formData.license && !isValidDL(formData.license)) {
+      toast({ title: "Please enter a valid driving licence number", variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     try {
       await signup(formData);

@@ -39,7 +39,7 @@ const SearchPage = () => {
   const [showFilters, setShowFilters] = useState(false);
 
   // Filters
-  const [priceRange, setPriceRange] = useState([0, 1000]);
+  const [priceRange, setPriceRange] = useState([0, ""]);
   const [vehicleFilter, setVehicleFilter] = useState("");
   const [sortBy, setSortBy] = useState("price");
 
@@ -112,7 +112,8 @@ const SearchPage = () => {
   const filteredRides = rides
     .filter((ride) => {
       if (vehicleFilter && ride.vehicleType !== vehicleFilter) return false;
-      if (ride.price < priceRange[0] || ride.price > priceRange[1]) return false;
+      if (ride.price < (Number(priceRange[0]) || 0)) return false;
+      if (priceRange[1] !== "" && ride.price > Number(priceRange[1])) return false;
       return true;
     })
     .sort((a, b) => {
@@ -227,11 +228,11 @@ const SearchPage = () => {
                 </div>
                 <div>
                   <label className="block text-xs text-slate-400 mb-1.5 font-medium">Max Price (₹)</label>
-                  <input type="number" value={priceRange[1]} onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])} className="input-field" />
+                  <input type="number" value={priceRange[1]} onChange={(e) => setPriceRange([priceRange[0], e.target.value === "" ? "" : Number(e.target.value)])} placeholder="No limit" min="0" className="input-field" />
                 </div>
               </div>
               <div className="flex justify-end mt-3">
-                <button onClick={() => { setVehicleFilter(""); setPriceRange([0, 1000]); }} className="text-xs text-slate-400 hover:text-cyan-400 transition-colors">
+                <button onClick={() => { setVehicleFilter(""); setPriceRange([0, ""]); }} className="text-xs text-slate-400 hover:text-cyan-400 transition-colors">
                   Reset Filters
                 </button>
               </div>
