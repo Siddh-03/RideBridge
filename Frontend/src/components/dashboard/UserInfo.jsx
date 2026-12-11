@@ -4,6 +4,7 @@ import { Loader2, Pencil, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/ui/UserAvatar";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import AvatarUploader from "@/components/profile/AvatarUploader";
 
 const vehicleTypes = ["car", "bike", "auto", "van", "suv", "other"];
 
@@ -15,6 +16,7 @@ const toForm = (user) => ({
   license: user?.license || "",
   vehicleType: user?.vehicleType || "",
   seats: user?.seats || "",
+  bio: user?.bio || "",
 });
 
 // Show only the last four digits of an ID number when it is not being edited
@@ -71,7 +73,7 @@ const UserInfo = () => {
       {/* Identity summary */}
       <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-center gap-4">
-          <UserAvatar name={user.name} size="lg" />
+          <UserAvatar user={user} size="lg" />
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold text-white">{user.name}</h2>
             <p className="text-sm capitalize text-slate-400">
@@ -89,6 +91,13 @@ const UserInfo = () => {
       </div>
 
       <div className="space-y-8 p-5 sm:p-6">
+        <section aria-labelledby="profile-photo-title">
+          <h3 id="profile-photo-title" className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Profile photo
+          </h3>
+          <AvatarUploader />
+        </section>
+
         <fieldset>
           <legend className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
             Personal details
@@ -137,6 +146,27 @@ const UserInfo = () => {
               }
               hint={user.aadhar ? "Only the last four digits are shown." : "Added at sign-up; contact support to update it."}
             />
+            <div className="md:col-span-2">
+              <label htmlFor="profile-bio" className="field-label">
+                About you
+              </label>
+              <textarea
+                id="profile-bio"
+                name="bio"
+                rows={3}
+                maxLength={200}
+                value={formData.bio}
+                onChange={isEditing ? handleChange : undefined}
+                readOnly={!isEditing}
+                placeholder={isEditing ? "e.g. I drive to Infocity every weekday and enjoy a quiet ride." : "Nothing added yet"}
+                className="input-field resize-none"
+                aria-describedby="profile-bio-hint"
+              />
+              <p id="profile-bio-hint" className="field-hint">
+                Shown on your public profile so people know who they'll be travelling with.
+                {isEditing ? ` ${formData.bio.length}/200` : ""}
+              </p>
+            </div>
           </div>
         </fieldset>
 

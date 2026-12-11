@@ -105,7 +105,14 @@ const RideHistory = ({
 
   const handleChat = (ride) => {
     if (!ride.driver?._id) return;
-    openChat({ rideId: ride._id, recipient: { _id: ride.driver._id, name: ride.driver.name } });
+    openChat({
+      rideId: ride._id,
+      recipient: {
+        _id: ride.driver._id,
+        name: ride.driver.name,
+        avatarVersion: ride.driver.avatarVersion,
+      },
+    });
   };
 
   // How many riders are confirmed / waiting on each of the driver's rides

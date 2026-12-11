@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import api from "@/lib/api";
 
 const sizes = {
   xs: "w-6 h-6 text-[11px]",
@@ -9,18 +10,44 @@ const sizes = {
   xl: "w-20 h-20 text-3xl",
 };
 
-// Initial-based avatar used wherever a person is shown
-const UserAvatar = ({ name, size = "md", className }) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "inline-flex flex-shrink-0 items-center justify-center rounded-full border border-cyan-400/30 bg-cyan-400/15 font-semibold text-cyan-300",
-      sizes[size] || sizes.md,
-      className
-    )}
-  >
-    {name?.trim()?.charAt(0)?.toUpperCase() || "?"}
-  </span>
-);
+export const avatarUrl = (user) =>
+  user?._id && user.avatarVersion > 0
+    ? `${api.defaults.baseURL}/users/${user._id}/avatar?v=${user.avatarVersion}`
+    : null;
+
+// A person's photo when they have uploaded one, otherwise their initial.
+// Pass `user` ({ _id, name, avatarVersion }) or just a `name`.
+const UserAvatar = ({ user, name, size = "md", className }) => {
+  const displayName = user?.name || name;
+  const src = avatarUrl(user);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-cyan-400/30 bg-cyan-400/15 font-semibold text-cyan-300",
+        sizes[size] || sizes.md,
+        className
+      )}
+    >
+      {src && !failed ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        displayName?.trim()?.charAt(0)?.toUpperCase() || "?"
+      )}
+    </span>
+  );
+};
 
 export default UserAvatar;

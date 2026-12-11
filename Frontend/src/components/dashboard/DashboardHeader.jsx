@@ -18,7 +18,7 @@ const DashboardHeader = ({ user, onPrimaryAction }) => {
       className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-center gap-4">
-        <UserAvatar name={user.name} size="lg" className="rounded-2xl" />
+        <UserAvatar user={user} size="lg" className="rounded-2xl" />
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold text-white md:text-3xl">
             Hello, {user.name.split(" ")[0]}

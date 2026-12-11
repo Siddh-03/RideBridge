@@ -15,7 +15,7 @@ const points = [
   {
     icon: MessageCircle,
     title: "Private in-app chat",
-    text: "Plan the pickup without sharing your phone number.",
+    text: "Plan the pickup in the app; numbers are shared only after a seat is confirmed.",
   },
   {
     icon: IndianRupee,

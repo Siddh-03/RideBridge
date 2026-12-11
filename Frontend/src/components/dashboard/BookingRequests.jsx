@@ -23,6 +23,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChat } from "@/contexts/ChatContext";
 import { toast } from "@/components/ui/use-toast";
+import PublicProfileDialog from "@/components/profile/PublicProfileDialog";
 import { formatINR, formatRideDate, formatRideTime, isRidePast } from "@/lib/rideUtils";
 
 const statusStyles = {
@@ -37,6 +38,7 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
   const { openChat } = useChat();
   const [actionLoading, setActionLoading] = useState(null);
   const [toCancel, setToCancel] = useState(null);
+  const [profileId, setProfileId] = useState(null);
 
   const isDriver = user?.userType === "driver";
 
@@ -90,7 +92,11 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
     const otherUser = isDriver ? booking.rider : booking.driver;
     openChat({
       rideId: booking.ride?._id,
-      recipient: { _id: otherUser?._id, name: otherUser?.name },
+      recipient: {
+        _id: otherUser?._id,
+        name: otherUser?.name,
+        avatarVersion: otherUser?.avatarVersion,
+      },
     });
   };
 
@@ -179,6 +185,7 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
                 onConfirm={handleConfirm}
                 onCancel={setToCancel}
                 onChat={handleChat}
+                onViewProfile={setProfileId}
                 busy={actionLoading === booking._id}
               />
             ))}
@@ -208,16 +215,23 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
         }
         confirmLabel={isDriver && toCancel?.status !== "confirmed" ? "Decline request" : "Cancel booking"}
       />
+
+      <PublicProfileDialog
+        userId={profileId}
+        open={Boolean(profileId)}
+        onOpenChange={(open) => !open && setProfileId(null)}
+      />
     </div>
   );
 };
 
-const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, busy }) => {
+const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, onViewProfile, busy }) => {
   const otherUser = isDriver ? booking.rider : booking.driver;
   const status = statusStyles[booking.status] || statusStyles.pending;
   const StatusIcon = status.icon;
   const ride = booking.ride;
   const ridePast = ride ? isRidePast(ride) : true;
+  const rideLocked = ride && ["ongoing", "completed", "cancelled"].includes(ride.status);
   const isOpen = booking.status === "pending" || booking.status === "confirmed";
   const isVerified = otherUser?.aadharVerified || otherUser?.licenseVerified;
 
@@ -225,12 +239,21 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, busy }) =
     <article className="glass-card p-4 sm:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-3.5">
-          <UserAvatar name={otherUser?.name} />
+          <UserAvatar user={otherUser} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="truncate font-semibold text-white">
-                {otherUser?.name || "Deleted user"}
-              </p>
+              {otherUser?._id ? (
+                <button
+                  type="button"
+                  onClick={() => onViewProfile(otherUser._id)}
+                  className="truncate rounded font-semibold text-white underline-offset-2 hover:text-cyan-300 hover:underline"
+                  aria-label={`View ${otherUser.name}'s profile`}
+                >
+                  {otherUser.name}
+                </button>
+              ) : (
+                <p className="truncate font-semibold text-white">Deleted user</p>
+              )}
               <span className="text-xs text-slate-400">{isDriver ? "wants a seat" : "is driving"}</span>
               {typeof otherUser?.rating === "number" && (
                 <span className="flex items-center gap-1 text-xs text-slate-300">
@@ -276,7 +299,7 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, busy }) =
               variant="brand"
               className="h-10"
               onClick={() => onConfirm(booking._id)}
-              disabled={busy || ridePast}
+              disabled={busy || ridePast || rideLocked}
             >
               {busy ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -294,7 +317,13 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, busy }) =
             </Button>
           )}
 
-          {isOpen && (!ridePast || booking.status === "pending") && (
+          {ride && booking.status !== "cancelled" && (
+            <Button asChild size="sm" variant="quiet" className="h-10">
+              <Link to={`/rides/${ride._id}`}>View trip</Link>
+            </Button>
+          )}
+
+          {isOpen && !rideLocked && (!ridePast || booking.status === "pending") && (
             <Button size="sm" variant="danger" className="h-10" onClick={() => onCancel(booking)} disabled={busy}>
               <X className="mr-2 h-4 w-4" aria-hidden="true" />
               {isDriver ? (booking.status === "pending" ? "Decline" : "Cancel seat") : "Cancel"}

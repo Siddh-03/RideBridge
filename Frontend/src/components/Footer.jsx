@@ -9,6 +9,7 @@ const columns = [
     links: [
       { to: "/search", label: "Find a ride" },
       { to: "/dashboard", label: "Offer a ride" },
+      { to: "/fare-estimate", label: "Fare estimator" },
       { to: "/dashboard", label: "My bookings" },
     ],
   },
@@ -24,6 +25,7 @@ const columns = [
     title: "Support",
     links: [
       { to: "/contact#faq", label: "FAQ" },
+      { to: "/dashboard?tab=safety", label: "Safety centre" },
       { to: "/contact#emergency", label: "Emergency help" },
       { to: "/contact", label: "Report a problem" },
     ],
@@ -32,7 +34,7 @@ const columns = [
 
 const promises = [
   { icon: ShieldCheck, text: "ID-checked profiles" },
-  { icon: MessageCircle, text: "In-app chat, numbers stay private" },
+  { icon: MessageCircle, text: "In-app chat and SOS on every trip" },
   { icon: IndianRupee, text: "Zero platform fee" },
 ];
 

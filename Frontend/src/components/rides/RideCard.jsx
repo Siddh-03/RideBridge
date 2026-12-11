@@ -13,6 +13,7 @@ import {
   LogIn,
   MessageCircle,
   Repeat,
+  Route,
   Send,
   Star,
   Users,
@@ -85,6 +86,7 @@ const RideCard = ({
   isRequesting,
   onRequest,
   onChat,
+  onViewProfile,
   loginHref = "/login",
 }) => {
   const driver = ride.driver || {};
@@ -186,6 +188,11 @@ const RideCard = ({
             </span>
             <VehicleBadge type={ride.vehicleType} />
             <SeatsBadge seats={ride.availableSeats} />
+            {ride.distanceKm > 0 && (
+              <span className="badge">
+                <Route className="h-3 w-3" aria-hidden="true" />≈ {ride.distanceKm} km
+              </span>
+            )}
             {ride.frequency === "daily" && (
               <span className="badge badge-teal">
                 <Repeat className="h-3 w-3" aria-hidden="true" /> Daily
@@ -200,11 +207,22 @@ const RideCard = ({
         <div className="flex flex-col justify-between gap-4 p-5 md:w-72">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <UserAvatar name={driver.name} />
+              <UserAvatar user={driver} />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">
-                  {driver.name || "Driver"}
-                </p>
+                {onViewProfile && driver._id ? (
+                  <button
+                    type="button"
+                    onClick={() => onViewProfile(driver._id)}
+                    className="block max-w-full truncate rounded text-left text-sm font-semibold text-white underline-offset-2 hover:text-cyan-300 hover:underline"
+                    aria-label={`View ${driver.name}'s profile`}
+                  >
+                    {driver.name || "Driver"}
+                  </button>
+                ) : (
+                  <p className="truncate text-sm font-semibold text-white">
+                    {driver.name || "Driver"}
+                  </p>
+                )}
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                   {typeof driver.rating === "number" && (
                     <span className="flex items-center gap-1 text-xs text-slate-300">

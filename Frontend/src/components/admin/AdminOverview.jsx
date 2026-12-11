@@ -98,7 +98,7 @@ const AdminOverview = () => {
     { icon: Star, label: "Reviews", value: stats.totalReviews, color: "text-cyan-400", borderColor: "border-cyan-400/20" },
     { icon: Shield, label: "Aadhaar Verified", value: stats.aadharVerified, color: "text-green-400", borderColor: "border-green-400/20" },
     { icon: UserCheck, label: "License Verified", value: stats.licenseVerified, color: "text-blue-400", borderColor: "border-blue-400/20" },
-    { icon: TrendingUp, label: "Rides Today", value: stats.ridesToday, color: "text-rose-400", borderColor: "border-rose-400/20" },
+    { icon: TrendingUp, label: "Open SOS Alerts", value: stats.openSosAlerts ?? 0, color: "text-rose-400", borderColor: "border-rose-400/20" },
   ];
 
   return (

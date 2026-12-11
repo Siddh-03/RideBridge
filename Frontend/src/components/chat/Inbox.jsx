@@ -104,7 +104,7 @@ const Inbox = () => {
               onClick={() => openChat({ rideId: convo.rideId, recipient: convo.recipient })}
               className="glass-card flex w-full items-center gap-3.5 p-4 text-left"
             >
-              <UserAvatar name={convo.recipient?.name} />
+              <UserAvatar user={convo.recipient} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="truncate text-sm font-semibold text-white">

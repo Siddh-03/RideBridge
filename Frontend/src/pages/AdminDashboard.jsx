@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { Helmet } from "react-helmet";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { Loader2, LayoutDashboard, Users, Car, Shield } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Loader2, LayoutDashboard, Users, Car, Shield, Siren } from "lucide-react";
+import AdminSafety from "@/components/admin/AdminSafety";
 import AdminOverview from "@/components/admin/AdminOverview";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminRides from "@/components/admin/AdminRides";
@@ -11,7 +12,10 @@ import AdminRides from "@/components/admin/AdminRides";
 const AdminDashboard = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeTab = ["overview", "users", "rides", "safety"].includes(tabParam) ? tabParam : "overview";
+  const setActiveTab = (tab) => setSearchParams(tab === "overview" ? {} : { tab }, { replace: true });
 
   useEffect(() => {
     if (!authLoading && (!user || user.userType !== "admin")) {
@@ -33,6 +37,7 @@ const AdminDashboard = () => {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "users", label: "Users", icon: Users },
     { id: "rides", label: "Rides", icon: Car },
+    { id: "safety", label: "Safety", icon: Siren },
   ];
 
   return (
@@ -86,6 +91,7 @@ const AdminDashboard = () => {
           {activeTab === "overview" && <AdminOverview />}
           {activeTab === "users" && <AdminUsers />}
           {activeTab === "rides" && <AdminRides />}
+          {activeTab === "safety" && <AdminSafety />}
         </motion.div>
       </div>
     </>
