@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Loader2, Users, Car, DollarSign, Star, TrendingUp, Shield, UserCheck, CalendarDays } from "lucide-react";
+import { Loader2, Users, Car, IndianRupee, Star, TrendingUp, Shield, UserCheck, CalendarDays } from "lucide-react";
 import {
-  LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar,
+  AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import api from "@/lib/api";
@@ -13,7 +13,7 @@ const StatCard = ({ icon: Icon, label, value, subValue, color, borderColor }) =>
     <Icon className={`w-5 h-5 mb-2 ${color}`} />
     <div className="text-2xl font-bold text-white">{value}</div>
     <div className="text-xs text-slate-400 mt-1">{label}</div>
-    {subValue && <div className="text-[10px] text-slate-500 mt-0.5">{subValue}</div>}
+    {subValue && <div className="text-[11px] text-slate-400 mt-0.5">{subValue}</div>}
   </div>
 );
 
@@ -78,7 +78,13 @@ const AdminOverview = () => {
     );
   }
 
-  if (!stats) return <p className="text-slate-400 text-center py-10">Failed to load data</p>;
+  if (!stats) {
+    return (
+      <p className="glass-card px-6 py-10 text-center text-slate-300" role="alert">
+        We couldn't load the platform statistics. Refresh the page to try again.
+      </p>
+    );
+  }
 
   const statCards = [
     { icon: Users, label: "Total Users", value: stats.totalUsers, subValue: `${stats.usersToday} today`, color: "text-cyan-400", borderColor: "border-cyan-400/20" },
@@ -86,7 +92,7 @@ const AdminOverview = () => {
     { icon: Users, label: "Drivers", value: stats.totalDrivers, color: "text-amber-400", borderColor: "border-amber-400/20" },
     { icon: Users, label: "Riders", value: stats.totalRiders, color: "text-purple-400", borderColor: "border-purple-400/20" },
     { icon: Car, label: "Active Rides", value: stats.activeRides, color: "text-green-400", borderColor: "border-green-400/20" },
-    { icon: DollarSign, label: "Total Revenue", value: `₹${stats.totalRevenue}`, color: "text-teal-400", borderColor: "border-teal-400/20" },
+    { icon: IndianRupee, label: "Booked Seat Value", value: `₹${Number(stats.totalRevenue || 0).toLocaleString("en-IN")}`, color: "text-teal-400", borderColor: "border-teal-400/20" },
     { icon: Star, label: "Avg Rating", value: stats.avgRating, color: "text-amber-400", borderColor: "border-amber-400/20" },
     { icon: CalendarDays, label: "Total Bookings", value: stats.totalBookings, color: "text-pink-400", borderColor: "border-pink-400/20" },
     { icon: Star, label: "Reviews", value: stats.totalReviews, color: "text-cyan-400", borderColor: "border-cyan-400/20" },
@@ -199,7 +205,7 @@ const AdminOverview = () => {
       </div>
 
       {/* Revenue Chart */}
-      <ChartCard title="Daily Revenue (Last 30 Days)">
+      <ChartCard title="Value of Rides Posted (Last 30 Days)">
         <ResponsiveContainer width="100%" height={250}>
           <AreaChart data={dailyRides}>
             <defs>
@@ -212,7 +218,7 @@ const AdminOverview = () => {
             <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} interval={4} />
             <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} />
             <Tooltip content={<CustomTooltip />} />
-            <Area type="monotone" dataKey="revenue" stroke="#10b981" fill="url(#revGrad)" strokeWidth={2} name="Revenue (₹)" />
+            <Area type="monotone" dataKey="revenue" stroke="#10b981" fill="url(#revGrad)" strokeWidth={2} name="Ride value (₹)" />
           </AreaChart>
         </ResponsiveContainer>
       </ChartCard>

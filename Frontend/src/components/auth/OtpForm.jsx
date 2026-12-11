@@ -6,7 +6,7 @@ import { Loader2, ArrowLeft, RefreshCw } from "lucide-react";
 const OTP_EXPIRY_SECONDS = 120; // 2 minute expiry display
 const RESEND_COOLDOWN = 30;
 
-const OtpForm = ({ mobile, onBack }) => {
+const OtpForm = ({ mobile, onBack, redirectTo }) => {
   const { verifyOTP, sendOTP } = useAuth();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -50,12 +50,12 @@ const OtpForm = ({ mobile, onBack }) => {
 
       setIsVerifying(true);
       try {
-        await verifyOTP(otpString);
+        await verifyOTP(otpString, redirectTo);
       } finally {
         setIsVerifying(false);
       }
     },
-    [verifyOTP, isVerifying, expired]
+    [verifyOTP, isVerifying, expired, redirectTo]
   );
 
   const handleChange = (index, value) => {
@@ -100,7 +100,7 @@ const OtpForm = ({ mobile, onBack }) => {
 
     setIsVerifying(true);
     try {
-      await verifyOTP(otpString);
+      await verifyOTP(otpString, redirectTo);
     } finally {
       setIsVerifying(false);
     }
@@ -132,8 +132,9 @@ const OtpForm = ({ mobile, onBack }) => {
       {/* Back button */}
       {onBack && (
         <button
+          type="button"
           onClick={onBack}
-          className="flex items-center text-sm text-slate-400 hover:text-white transition-colors"
+          className="flex items-center text-sm text-slate-300 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4 mr-1" />
           Change number
@@ -147,7 +148,7 @@ const OtpForm = ({ mobile, onBack }) => {
         </p>
         {/* Expiry timer */}
         {!expired ? (
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Code expires in{" "}
             <span className={expiryTimer <= 30 ? "text-red-400 font-medium" : "text-slate-300"}>
               {expiryMinutes}:{expirySeconds.toString().padStart(2, "0")}
@@ -161,21 +162,23 @@ const OtpForm = ({ mobile, onBack }) => {
       </div>
 
       {/* OTP Input Boxes */}
-      <div className="flex justify-center gap-2.5" onPaste={handlePaste}>
+      <div className="flex justify-center gap-2 sm:gap-2.5" onPaste={handlePaste} role="group" aria-label="6-digit verification code">
         {otp.map((digit, index) => (
           <input
             key={index}
             ref={(el) => (inputRefs.current[index] = el)}
             type="text"
             inputMode="numeric"
+            autoComplete={index === 0 ? "one-time-code" : "off"}
+            aria-label={`Digit ${index + 1}`}
             maxLength={1}
             value={digit}
             onChange={(e) => handleChange(index, e.target.value)}
             onKeyDown={(e) => handleKeyDown(index, e)}
             disabled={expired}
-            className={`w-11 h-12 text-center text-lg font-semibold rounded-xl border transition-all focus:outline-none ${
+            className={`w-10 h-12 sm:w-11 text-center text-lg font-semibold rounded-xl border transition-all focus:outline-none ${
               expired
-                ? "bg-white/3 border-white/5 text-slate-600 cursor-not-allowed"
+                ? "bg-white/5 border-white/5 text-slate-500 cursor-not-allowed"
                 : digit
                 ? "bg-cyan-400/10 border-cyan-400/30 text-white"
                 : "bg-white/5 border-white/10 text-white"
@@ -187,7 +190,8 @@ const OtpForm = ({ mobile, onBack }) => {
       {/* Verify Button */}
       <Button
         onClick={handleVerify}
-        className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300 font-semibold h-11 text-sm"
+        variant="brand"
+        className="h-12 w-full text-base"
         disabled={otpString.length !== 6 || isVerifying || expired}
       >
         {isVerifying && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -197,12 +201,13 @@ const OtpForm = ({ mobile, onBack }) => {
       {/* Resend */}
       <div className="text-center">
         {resendCooldown > 0 && !expired ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-400">
             Resend code in{" "}
             <span className="text-slate-300 font-medium">{resendCooldown}s</span>
           </p>
         ) : (
           <button
+            type="button"
             onClick={handleResend}
             disabled={isResending}
             className="text-sm text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1.5 mx-auto"

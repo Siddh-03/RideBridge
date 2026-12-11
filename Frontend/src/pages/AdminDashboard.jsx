@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { Loader2, LayoutDashboard, Users, Car, Star, Shield } from "lucide-react";
+import { Loader2, LayoutDashboard, Users, Car, Shield } from "lucide-react";
 import AdminOverview from "@/components/admin/AdminOverview";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminRides from "@/components/admin/AdminRides";
@@ -42,7 +42,7 @@ const AdminDashboard = () => {
         <meta name="description" content="RideBridge Admin Dashboard" />
       </Helmet>
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto max-w-7xl px-4 py-8">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <div className="flex items-center gap-3 mb-2">
@@ -57,15 +57,17 @@ const AdminDashboard = () => {
         </motion.div>
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-white/[0.03] border border-white/5 rounded-xl p-1 mb-6 overflow-x-auto">
+        <div role="tablist" aria-label="Admin sections" className="no-scrollbar flex gap-1 bg-white/[0.03] border border-white/10 rounded-xl p-1 mb-6 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 flex-shrink-0 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              className={`flex min-h-[2.75rem] items-center gap-2 flex-shrink-0 px-5 rounded-lg text-sm font-medium transition-colors ${
                 activeTab === tab.id
                   ? "bg-cyan-400 text-slate-950"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                  : "text-slate-300 hover:text-white hover:bg-white/5"
               }`}
             >
               <tab.icon className="w-4 h-4" />

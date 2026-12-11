@@ -74,14 +74,14 @@ const AdminUsers = () => {
             <option value="driver">Drivers</option>
             <option value="rider">Riders</option>
           </select>
-          <Button type="submit" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 font-semibold">
+          <Button type="submit" variant="brand" className="h-[46px] px-5">
             Search
           </Button>
         </form>
       </div>
 
       {/* Results count */}
-      <p className="text-xs text-slate-500">{total} user{total !== 1 ? "s" : ""} found</p>
+      <p className="text-xs text-slate-400">{total} user{total !== 1 ? "s" : ""} found</p>
 
       {/* Table */}
       <div className="glass-card overflow-x-auto">
