@@ -1,177 +1,228 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
+import { Plus, RotateCcw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
 import AddRideForm from "./AddRideForm";
 import RideList from "./RideList";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/contexts/AuthContext";
-import api from "@/lib/api"; // Import api
-import { toast } from "@/components/ui/use-toast"; // Import toast
-import { isRidePast } from "@/lib/rideUtils";
+import { useChat } from "@/contexts/ChatContext";
+import api from "@/lib/api";
+import { toast } from "@/components/ui/use-toast";
+import { getRideDateTime, isRidePast } from "@/lib/rideUtils";
 
-const RideHistory = ({ rides = [], setRides = () => {} }) => {
+const byDeparture = (direction) => (a, b) =>
+  direction * ((getRideDateTime(a)?.getTime() || 0) - (getRideDateTime(b)?.getTime() || 0));
+
+const RideHistory = ({
+  rides = [],
+  bookings = [],
+  setOfferedRides = () => {},
+  setBookings = () => {},
+  loadError = false,
+  onRetry,
+  openForm = false,
+  onFormClosed = () => {},
+}) => {
   const { user } = useAuth();
+  const { openChat } = useChat();
+  const isDriver = user?.userType === "driver";
+
   const [isAddingRide, setIsAddingRide] = useState(false);
-  // Add state to manage which ride is being edited
   const [editingRide, setEditingRide] = useState(null);
+  const [activeTab, setActiveTab] = useState("upcoming");
+  // { type: "delete" | "cancel", ride }
+  const [pendingAction, setPendingAction] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState(
-    user?.userType === "driver" ? "active" : "upcoming"
-  );
+  // The "Post a ride" button in the page header opens the form here
+  useEffect(() => {
+    if (openForm && isDriver) {
+      setEditingRide(null);
+      setIsAddingRide(true);
+    }
+  }, [openForm, isDriver]);
 
-  // This function is called by AddRideForm AFTER the API call is successful
-  const handleAddRide = (newRideFromDB) => {
-    setRides((prev) => [newRideFromDB, ...(prev || [])]);
+  const closeForm = () => {
     setIsAddingRide(false);
+    setEditingRide(null);
+    onFormClosed();
   };
 
-  // Function to handle opening the edit form (we re-use AddRideForm)
-  const handleEditClick = (ride) => {
-    setEditingRide(ride);
-    setIsAddingRide(true); // Open the form
+  const handleAddRide = (newRide) => {
+    setOfferedRides((prev) => [newRide, ...(prev || [])]);
+    setActiveTab("upcoming");
   };
 
-  // This function is called by AddRideForm when it's in "edit" mode
   const handleUpdateRide = async (rideId, updatedData) => {
     try {
       const response = await api.put(`/rides/${rideId}`, updatedData);
-
-      // Update the ride in your local state
-      setRides((prevRides) =>
-        prevRides.map((ride) => (ride._id === rideId ? response.data : ride))
-      );
-
-      toast({
-        title: "Ride Updated",
-        description: "Your ride has been successfully updated.",
-      });
-      setIsAddingRide(false); // Close the form
-      setEditingRide(null); // Clear editing state
-      return true; // Indicate success
+      setOfferedRides((prev) => prev.map((ride) => (ride._id === rideId ? response.data : ride)));
+      toast({ title: "Ride updated", description: "Your changes are live." });
+      return true;
     } catch (error) {
       toast({
-        title: "Error Updating Ride",
-        description: error.response?.data?.message || "Could not update ride.",
+        title: "Could not update ride",
+        description: error.response?.data?.message || "Please try again.",
         variant: "destructive",
       });
-      return false; // Indicate failure
+      return false;
     }
   };
 
-  const handleDeleteRide = async (rideId) => {
-    if (!window.confirm("Are you sure you want to delete this ride?")) {
-      return;
-    }
+  const confirmPendingAction = async () => {
+    if (!pendingAction) return;
+    const { type, ride } = pendingAction;
+    setActionLoading(true);
     try {
-      // Use the rideId which should be the _id
-      await api.delete(`/rides/${rideId}`);
-      setRides((prevRides) => prevRides.filter((ride) => ride._id !== rideId));
-      toast({
-        title: "Ride Deleted",
-        description: "Your ride has been successfully removed.",
-      });
+      if (type === "delete") {
+        await api.delete(`/rides/${ride._id}`);
+        setOfferedRides((prev) => prev.filter((r) => r._id !== ride._id));
+        // Requests for a deleted ride are closed on the server too
+        setBookings((prev) =>
+          prev.map((b) => (b.ride?._id === ride._id ? { ...b, status: "cancelled" } : b))
+        );
+        toast({ title: "Ride deleted", description: "Riders with open requests have been notified." });
+      } else {
+        await api.put(`/bookings/${ride.bookingId}/cancel`);
+        setBookings((prev) =>
+          prev.map((b) => (b._id === ride.bookingId ? { ...b, status: "cancelled" } : b))
+        );
+        toast({ title: "Booking cancelled", description: "The driver has been notified." });
+      }
+      setPendingAction(null);
     } catch (error) {
       toast({
-        title: "Error Deleting Ride",
-        description: error.response?.data?.message || "Could not delete ride.",
+        title: type === "delete" ? "Could not delete ride" : "Could not cancel booking",
+        description: error.response?.data?.message || "Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setActionLoading(false);
     }
   };
 
-  // A rider cancels their own booking for a ride
-  const handleCancelBooking = async (rideId) => {
-    const ride = rides.find((r) => r._id === rideId);
-    if (!ride?.bookingId) {
-      toast({ title: "Booking not found", variant: "destructive" });
-      return;
-    }
-    if (!window.confirm("Are you sure you want to cancel this booking?")) {
-      return;
-    }
-    try {
-      await api.put(`/bookings/${ride.bookingId}/cancel`);
-      setRides((prevRides) => prevRides.filter((r) => r._id !== rideId));
-      toast({ title: "Booking Cancelled" });
-    } catch (error) {
-      toast({
-        title: "Error Cancelling",
-        description: error.response?.data?.message || "Could not cancel.",
-        variant: "destructive",
-      });
-    }
+  const handleChat = (ride) => {
+    if (!ride.driver?._id) return;
+    openChat({ rideId: ride._id, recipient: { _id: ride.driver._id, name: ride.driver.name } });
   };
 
-  const handleCancelAdd = () => {
-    setIsAddingRide(false);
-    setEditingRide(null);
-  };
+  // How many riders are confirmed / waiting on each of the driver's rides
+  const bookingCounts = useMemo(() => {
+    const counts = {};
+    bookings.forEach((booking) => {
+      const rideId = booking.ride?._id;
+      if (!rideId) return;
+      counts[rideId] = counts[rideId] || { confirmed: 0, pending: 0 };
+      if (booking.status === "confirmed" || booking.status === "completed") counts[rideId].confirmed += 1;
+      if (booking.status === "pending") counts[rideId].pending += 1;
+    });
+    return counts;
+  }, [bookings]);
 
-  // ... (tabs logic is fine) ...
-  const driverTabs = [
-    { id: "active", label: "Active Rides" },
-    { id: "past", label: "Past Rides" },
+  const upcomingRides = useMemo(
+    () => rides.filter((ride) => !isRidePast(ride)).sort(byDeparture(1)),
+    [rides]
+  );
+  const pastRides = useMemo(
+    () => rides.filter((ride) => isRidePast(ride)).sort(byDeparture(-1)),
+    [rides]
+  );
+
+  const tabs = [
+    { id: "upcoming", label: "Upcoming", count: upcomingRides.length },
+    { id: "past", label: "Past", count: pastRides.length },
   ];
-  const riderTabs = [
-    { id: "upcoming", label: "Upcoming Rides" },
-    { id: "past", label: "Past Rides" },
-  ];
-  const tabs = user?.userType === "driver" ? driverTabs : riderTabs;
 
-  const activeRides = rides.filter((ride) => !isRidePast(ride));
-  const pastRides = rides.filter((ride) => isRidePast(ride));
+  if (loadError) {
+    return (
+      <EmptyState
+        tone="error"
+        icon={WifiOff}
+        title="We couldn't load your rides"
+        description="Check your connection and try again."
+        action={
+          onRetry && (
+            <Button variant="brand" onClick={onRetry}>
+              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+              Try again
+            </Button>
+          )
+        }
+      />
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        {/* ... (Tabs section is fine) ... */}
-        <div className="flex space-x-2 glass-effect rounded-xl p-1">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2" role="group" aria-label="Filter rides by time">
           {tabs.map((tab) => (
-            <Button
+            <button
               key={tab.id}
+              type="button"
+              className="chip"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              variant={activeTab === tab.id ? "default" : "ghost"}
-              className={`${
-                activeTab === tab.id
-                  ? "bg-cyan-400 text-slate-900"
-                  : "text-white hover:bg-white/10 hover:text-white"
-              }`}
             >
               {tab.label}
-            </Button>
+              <span className="opacity-70">{tab.count}</span>
+            </button>
           ))}
         </div>
 
-        {user?.userType === "driver" && !isAddingRide && (
-          <Button
-            onClick={() => setIsAddingRide(true)}
-            className="btn-primary text-white border-0"
-          >
-            <Plus className="w-5 h-5 mr-2" /> Add New Ride
+        {isDriver && !isAddingRide && (
+          <Button variant="soft" className="h-10" onClick={() => setIsAddingRide(true)}>
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Post a ride
           </Button>
         )}
       </div>
 
       <AnimatePresence>
-        {isAddingRide && user?.userType === "driver" && (
+        {isAddingRide && isDriver && (
           <AddRideForm
-            // Pass the state-updating functions to the form
+            key={editingRide?._id || "new"}
             onAddRide={handleAddRide}
             onUpdateRide={handleUpdateRide}
-            onCancel={handleCancelAdd}
-            // Pass the ride data if we are editing
+            onCancel={closeForm}
             existingRide={editingRide}
           />
         )}
       </AnimatePresence>
 
       <RideList
-        rides={activeTab.includes("past") ? pastRides : activeRides}
+        rides={activeTab === "past" ? pastRides : upcomingRides}
         type={activeTab}
         userType={user?.userType}
-        onDelete={handleDeleteRide}
-        onEdit={handleEditClick} // Pass the edit function
-        onCancelBooking={handleCancelBooking}
+        bookingCounts={bookingCounts}
+        onDelete={(ride) => setPendingAction({ type: "delete", ride })}
+        onEdit={(ride) => {
+          setEditingRide(ride);
+          setIsAddingRide(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onCancelBooking={(ride) => setPendingAction({ type: "cancel", ride })}
+        onChat={handleChat}
+        onPostRide={() => setIsAddingRide(true)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        onOpenChange={(open) => !open && !actionLoading && setPendingAction(null)}
+        destructive
+        loading={actionLoading}
+        onConfirm={confirmPendingAction}
+        title={pendingAction?.type === "delete" ? "Delete this ride?" : "Cancel this booking?"}
+        description={
+          pendingAction?.type === "delete"
+            ? `Your ride from ${pendingAction.ride.from} to ${pendingAction.ride.to} will be removed and every rider who requested it will be told it is cancelled.`
+            : pendingAction
+            ? `You will give up your seat on the ride from ${pendingAction.ride.from} to ${pendingAction.ride.to}. Cancelling early gives someone else the chance to book.`
+            : ""
+        }
+        confirmLabel={pendingAction?.type === "delete" ? "Delete ride" : "Cancel booking"}
       />
     </div>
   );

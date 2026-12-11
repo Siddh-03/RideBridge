@@ -1,36 +1,38 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import UserAvatar from "@/components/ui/UserAvatar";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
+
+const vehicleTypes = ["car", "bike", "auto", "van", "suv", "other"];
+
+const toForm = (user) => ({
+  name: user?.name || "",
+  email: user?.email || "",
+  aadhar: user?.aadhar || "",
+  mobile: user?.mobile || "",
+  license: user?.license || "",
+  vehicleType: user?.vehicleType || "",
+  seats: user?.seats || "",
+});
+
+// Show only the last four digits of an ID number when it is not being edited
+const maskId = (value) => {
+  const text = String(value || "");
+  if (text.length <= 4) return text;
+  return `${"•".repeat(text.length - 4)}${text.slice(-4)}`;
+};
 
 const UserInfo = () => {
   const { user, updateUser, loading: userLoading } = useAuth();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    aadhar: "",
-    mobile: "",
-    license: "",
-    vehicleType: "",
-    seats: "",
-  });
-
+  const [formData, setFormData] = useState(toForm(null));
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setFormData({
-        name: user.name || "",
-        email: user.email || "",
-        aadhar: user.aadhar || "",
-        mobile: user.mobile || "",
-        license: user.license || "",
-        vehicleType: user.vehicleType || "",
-        seats: user.seats || "",
-      });
-    }
+    if (user) setFormData(toForm(user));
   }, [user]);
 
   const handleChange = (e) => {
@@ -46,155 +48,205 @@ const UserInfo = () => {
   };
 
   const handleCancel = () => {
-    if (user) {
-      setFormData({
-        name: user.name || "",
-        email: user.email || "",
-        aadhar: user.aadhar || "",
-        mobile: user.mobile || "",
-        license: user.license || "",
-        vehicleType: user.vehicleType || "",
-        seats: user.seats || "",
-      });
-    }
+    setFormData(toForm(user));
     setIsEditing(false);
   };
 
   if (userLoading || !user) {
     return (
-      <div className="glass-card p-16 flex justify-center">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+      <div className="glass-card flex justify-center p-16" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
+        <span className="sr-only">Loading profile…</span>
       </div>
     );
   }
 
+  const isDriver = user.userType === "driver";
+  const memberSince = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+    : null;
+
   return (
-    <div className="glass-card p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-semibold text-white">Profile Information</h2>
-        {!isEditing ? (
-          <Button
-            onClick={() => setIsEditing(true)}
-            variant="ghost"
-            size="sm"
-            className="text-cyan-400 hover:bg-cyan-400/10 text-sm"
-          >
-            Edit Profile
-          </Button>
-        ) : (
-          <div className="flex gap-2">
-            <Button
-              onClick={handleCancel}
-              variant="ghost"
-              size="sm"
-              className="text-slate-400 hover:text-white text-sm"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSave}
-              size="sm"
-              className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 text-sm font-medium"
-              disabled={isSaving}
-            >
-              {isSaving && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-              Save
-            </Button>
+    <form className="glass-card overflow-hidden" onSubmit={handleSave}>
+      {/* Identity summary */}
+      <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <UserAvatar name={user.name} size="lg" />
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold text-white">{user.name}</h2>
+            <p className="text-sm capitalize text-slate-400">
+              {user.userType}
+              {memberSince ? ` · Member since ${memberSince}` : ""}
+            </p>
           </div>
+        </div>
+        {!isEditing && (
+          <Button type="button" onClick={() => setIsEditing(true)} variant="soft" className="h-10">
+            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+            Edit profile
+          </Button>
         )}
       </div>
 
-      <form
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-        onSubmit={handleSave}
-      >
-        <FieldInput
-          label="Name"
-          name="name"
-          value={formData.name}
-          onChange={handleChange}
-          editable={isEditing}
-        />
-        <FieldInput
-          label="Email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          editable={isEditing}
-        />
-        <FieldInput
-          label="Aadhar"
-          name="aadhar"
-          value={formData.aadhar}
-          editable={false}
-          hint="Cannot be changed"
-        />
-        <FieldInput
-          label="Mobile"
-          name="mobile"
-          value={formData.mobile}
-          editable={false}
-          hint="Cannot be changed"
-        />
+      <div className="space-y-8 p-5 sm:p-6">
+        <fieldset>
+          <legend className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Personal details
+          </legend>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <FieldInput
+              label="Full name"
+              name="name"
+              autoComplete="name"
+              value={formData.name}
+              onChange={handleChange}
+              editable={isEditing}
+              required
+            />
+            <FieldInput
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              editable={isEditing}
+              required
+            />
+            <FieldInput
+              label="Mobile"
+              name="mobile"
+              value={formData.mobile ? `+91 ${formData.mobile}` : ""}
+              editable={false}
+              hint="Your mobile number is your login and can't be changed here."
+            />
+            <FieldInput
+              label="Aadhaar"
+              name="aadhar"
+              value={maskId(formData.aadhar)}
+              editable={false}
+              placeholder="Not provided"
+              badge={
+                user.aadhar ? (
+                  user.aadharVerified ? (
+                    <VerifiedBadge className="px-2 py-0.5 text-[11px]" />
+                  ) : (
+                    <UnverifiedBadge />
+                  )
+                ) : null
+              }
+              hint={user.aadhar ? "Only the last four digits are shown." : "Added at sign-up; contact support to update it."}
+            />
+          </div>
+        </fieldset>
 
-        {user.userType === "driver" && (
-          <>
-            <FieldInput
-              label="License"
-              name="license"
-              value={formData.license}
-              onChange={handleChange}
-              editable={isEditing}
-            />
-            <div>
-              <label className="block text-xs text-slate-400 mb-1.5 font-medium">
-                Vehicle Type
-              </label>
-              <select
-                name="vehicleType"
-                value={formData.vehicleType || ""}
-                onChange={isEditing ? handleChange : undefined}
-                disabled={!isEditing}
-                className={`input-field ${
-                  !isEditing ? "opacity-60 cursor-not-allowed" : ""
-                }`}
-              >
-                <option value="" disabled>Select...</option>
-                {["car", "bike", "auto", "van", "suv", "other"].map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt.charAt(0).toUpperCase() + opt.slice(1)}
+        {isDriver && (
+          <fieldset>
+            <legend className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
+              Driving &amp; vehicle
+            </legend>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <FieldInput
+                label="Driving licence number"
+                name="license"
+                value={isEditing ? formData.license : maskId(formData.license)}
+                onChange={handleChange}
+                editable={isEditing}
+                placeholder="e.g. GJ0120190001234"
+                badge={
+                  user.license ? (
+                    user.licenseVerified ? (
+                      <VerifiedBadge className="px-2 py-0.5 text-[11px]" />
+                    ) : (
+                      <UnverifiedBadge />
+                    )
+                  ) : null
+                }
+                hint={isEditing ? "2 letters followed by 13 digits. It is checked again when you save." : undefined}
+              />
+              <div>
+                <label htmlFor="profile-vehicleType" className="field-label">
+                  Vehicle type
+                </label>
+                <select
+                  id="profile-vehicleType"
+                  name="vehicleType"
+                  value={formData.vehicleType || ""}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  className="input-field"
+                >
+                  <option value="" disabled>
+                    Select…
                   </option>
-                ))}
-              </select>
+                  {vehicleTypes.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt === "suv" ? "SUV" : opt.charAt(0).toUpperCase() + opt.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FieldInput
+                label="Passenger seats"
+                name="seats"
+                type="number"
+                min="1"
+                max="8"
+                value={formData.seats}
+                onChange={handleChange}
+                editable={isEditing}
+                hint={isEditing ? "Used as the default when you post a ride." : undefined}
+              />
             </div>
-            <FieldInput
-              label="Seats"
-              name="seats"
-              type="number"
-              value={formData.seats}
-              onChange={handleChange}
-              editable={isEditing}
-            />
-          </>
+          </fieldset>
         )}
-      </form>
-    </div>
+      </div>
+
+      {isEditing && (
+        <div className="flex flex-col-reverse gap-2 border-t border-white/10 bg-white/[0.02] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <Button type="button" onClick={handleCancel} variant="quiet" className="h-11" disabled={isSaving}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="brand" className="h-11 px-6" disabled={isSaving}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            Save changes
+          </Button>
+        </div>
+      )}
+    </form>
   );
 };
 
-const FieldInput = ({ label, name, value, onChange, editable, type = "text", hint }) => (
+const UnverifiedBadge = () => (
+  <span className="badge badge-amber px-2 py-0.5 text-[11px]">
+    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+    Not verified
+  </span>
+);
+
+const FieldInput = ({ label, name, value, onChange, editable, type = "text", hint, badge, ...rest }) => (
   <div>
-    <label className="block text-xs text-slate-400 mb-1.5 font-medium">{label}</label>
+    <div className="mb-1.5 flex items-center justify-between gap-2">
+      <label htmlFor={`profile-${name}`} className="field-label !mb-0">
+        {label}
+      </label>
+      {badge}
+    </div>
     <input
+      id={`profile-${name}`}
       name={name}
-      type={type}
+      type={editable ? type : "text"}
       value={value || ""}
       onChange={editable ? onChange : undefined}
       readOnly={!editable}
-      className={`input-field ${!editable ? "opacity-60 cursor-not-allowed" : ""}`}
+      aria-describedby={hint ? `profile-${name}-hint` : undefined}
+      className="input-field"
+      {...rest}
     />
-    {hint && !editable && (
-      <p className="text-[10px] text-slate-600 mt-1">{hint}</p>
+    {hint && (
+      <p id={`profile-${name}-hint`} className="field-hint">
+        {hint}
+      </p>
     )}
   </div>
 );

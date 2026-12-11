@@ -1,24 +1,36 @@
 import React, { useState, useRef, useEffect } from "react";
-import { X, Send, Loader2 } from "lucide-react";
+import { X, Send, Loader2, WifiOff } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSocket } from "@/contexts/SocketContext";
 import api from "@/lib/api";
 import { toast } from "@/components/ui/use-toast";
+import UserAvatar from "@/components/ui/UserAvatar";
 
-const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
+const MAX_LENGTH = 2000;
+
+const dayLabel = (value) => {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [conversationId, setConversationId] = useState(null);
+  const [connected, setConnected] = useState(false);
 
   const { socket } = useSocket();
-  const messagesEndRef = useRef(null);
   const { user } = useAuth();
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
+  const recipientId = recipient?._id;
 
   useEffect(() => {
     if (!isOpen || !rideId) return;
@@ -26,25 +38,48 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
     // Start clean so messages from a previously opened chat never leak in
     setMessages([]);
     setConversationId(null);
+    setInput("");
 
+    let cancelled = false;
     const fetchMessages = async () => {
       setIsLoading(true);
       try {
         const res = await api.get(`/chat/ride/${rideId}`, {
-          params: recipient?._id ? { with: recipient._id } : undefined,
+          params: recipientId ? { with: recipientId } : undefined,
         });
-        setMessages(res.data);
-        if (res.data.length > 0) {
-          setConversationId(res.data[0].conversationId);
-        }
+        if (cancelled) return;
+        const list = Array.isArray(res.data) ? res.data : [];
+        setMessages(list);
+        if (list.length > 0) setConversationId(list[0].conversationId);
       } catch (error) {
-        toast({ title: "Error fetching messages", variant: "destructive" });
+        if (!cancelled) toast({ title: "Could not load messages", variant: "destructive" });
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
     fetchMessages();
-  }, [isOpen, rideId, recipient?._id]);
+    inputRef.current?.focus();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, rideId, recipientId]);
+
+  // Track the live connection so we can tell the user when sending won't work
+  useEffect(() => {
+    if (!socket) {
+      setConnected(false);
+      return;
+    }
+    setConnected(socket.connected);
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+    };
+  }, [socket]);
 
   useEffect(() => {
     if (!socket) return;
@@ -55,8 +90,7 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
       const people = [String(newMessage.sender), String(newMessage.receiver)];
       const isThisChat = conversationId
         ? newMessage.conversationId === conversationId
-        : people.includes(String(recipient?._id)) &&
-          people.includes(String(user?._id));
+        : people.includes(String(recipientId)) && people.includes(String(user?._id));
       if (!isThisChat) return;
 
       if (!conversationId) setConversationId(newMessage.conversationId);
@@ -76,118 +110,157 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient, currentUser }) => {
       socket.off("receiveMessage", handleReceiveMessage);
       socket.off("chatError", handleChatError);
     };
-  }, [socket, conversationId, recipient?._id, user?._id]);
+  }, [socket, conversationId, recipientId, user?._id]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, isLoading]);
+
+  // Escape closes the chat
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  const canSend = Boolean(input.trim()) && connected && Boolean(recipientId) && Boolean(rideId);
 
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!input.trim() || !socket || !recipient || !rideId) return;
+    if (!canSend) return;
 
     socket.emit("sendMessage", {
-      rideId: rideId,
-      receiverId: recipient._id,
+      rideId,
+      receiverId: recipientId,
       body: input.trim(),
     });
-
     setInput("");
+    inputRef.current?.focus();
   };
 
   if (!isOpen) return null;
 
+  let lastDay = null;
+
   return (
-    <motion.div
-      className="fixed bottom-6 right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-white/8 shadow-2xl shadow-black/40"
-      style={{ background: "rgba(10, 14, 23, 0.95)", backdropFilter: "blur(20px)" }}
-      initial={{ opacity: 0, y: 40, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 40, scale: 0.95 }}
+    <motion.section
+      role="dialog"
+      aria-label={`Chat with ${recipient?.name || "rider"}`}
+      className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85vh)] flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0c111d] shadow-2xl shadow-black/50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[30rem] sm:w-[380px] sm:rounded-2xl"
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-cyan-400/10 border border-cyan-400/20 rounded-full flex items-center justify-center">
-            <span className="text-cyan-400 font-semibold text-sm">
-              {recipient?.name?.charAt(0)?.toUpperCase() || "?"}
-            </span>
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm text-white">
-              {recipient?.name || "Chat"}
-            </h3>
-            <span className="text-[10px] text-slate-500">Ride conversation</span>
+      <header className="flex items-center justify-between border-b border-white/10 bg-[#101827] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar name={recipient?.name} size="sm" />
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold text-white">{recipient?.name || "Chat"}</h3>
+            <p className="flex items-center gap-1.5 text-xs text-slate-400">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400" : "bg-slate-500"}`}
+                aria-hidden="true"
+              />
+              {connected ? "Ride conversation" : "Connecting…"}
+            </p>
           </div>
         </div>
         <button
+          type="button"
           onClick={onClose}
-          className="text-slate-500 hover:text-red-400 p-1 rounded-lg hover:bg-white/5 transition-all"
+          aria-label="Close chat"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
         >
-          <X size={18} />
+          <X className="h-5 w-5" aria-hidden="true" />
         </button>
-      </div>
+      </header>
 
       {/* Messages */}
-      <div className="overflow-y-auto p-4 space-y-2.5 h-64">
+      <div className="flex-1 space-y-2 overflow-y-auto p-4" aria-live="polite">
         {isLoading ? (
-          <div className="flex justify-center items-center h-full">
-            <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+          <div className="flex h-full items-center justify-center" role="status">
+            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" aria-hidden="true" />
+            <span className="sr-only">Loading messages…</span>
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex justify-center items-center h-full">
-            <p className="text-xs text-slate-500">
-              Send a message to start the conversation
+          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+            <p className="text-sm font-medium text-white">Say hello 👋</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Agree on the pickup point and time. For your safety, keep payment and plans inside this chat.
             </p>
           </div>
         ) : (
-          messages.map((m, idx) => (
-            <div
-              key={m._id || idx}
-              className={`flex ${
-                m.sender === user?._id ? "justify-end" : "justify-start"
-              }`}
-            >
-              <div
-                className={`px-3 py-2 rounded-xl max-w-[75%] ${
-                  m.sender === user?._id
-                    ? "bg-cyan-400/15 border border-cyan-400/10 text-white"
-                    : "bg-white/5 border border-white/5 text-slate-200"
-                }`}
-              >
-                <span className="text-sm">{m.body}</span>
-                <span className="text-[10px] text-slate-500 block text-right mt-0.5">
-                  {new Date(m.createdAt).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              </div>
-            </div>
-          ))
+          messages.map((m, idx) => {
+            const mine = String(m.sender) === String(user?._id);
+            const day = dayLabel(m.createdAt);
+            const showDay = day !== lastDay;
+            lastDay = day;
+            return (
+              <React.Fragment key={m._id || idx}>
+                {showDay && (
+                  <p className="py-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                    {day}
+                  </p>
+                )}
+                <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
+                      mine
+                        ? "rounded-br-md bg-cyan-400 text-slate-950"
+                        : "rounded-bl-md border border-white/10 bg-white/[0.06] text-slate-100"
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
+                    <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-slate-800" : "text-slate-400"}`}>
+                      {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </div>
+                </div>
+              </React.Fragment>
+            );
+          })
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
+      {!connected && !isLoading && (
+        <p className="flex items-center justify-center gap-2 border-t border-white/10 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200">
+          <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+          Reconnecting — messages can't be sent right now.
+        </p>
+      )}
+
+      {/* Composer */}
       <form
         onSubmit={handleSendMessage}
-        className="flex items-center px-3 py-2.5 bg-white/[0.02] border-t border-white/5"
+        className="flex items-center gap-2 border-t border-white/10 bg-[#101827] p-3"
       >
+        <label htmlFor="chat-message" className="sr-only">
+          Message
+        </label>
         <input
-          className="flex-1 bg-transparent outline-none text-sm text-white placeholder-slate-500 px-2"
-          placeholder="Type a message..."
+          id="chat-message"
+          ref={inputRef}
+          className="input-field !min-h-[2.75rem] flex-1 !rounded-full !py-2"
+          placeholder="Type a message…"
           value={input}
+          maxLength={MAX_LENGTH}
+          autoComplete="off"
           onChange={(e) => setInput(e.target.value)}
         />
         <button
           type="submit"
-          className="p-2 text-cyan-400 hover:bg-cyan-400/10 rounded-lg transition-colors"
+          disabled={!canSend}
+          aria-label="Send message"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-500"
         >
-          <Send size={16} />
+          <Send className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
-    </motion.div>
+    </motion.section>
   );
 };
 

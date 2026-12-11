@@ -1,61 +1,86 @@
-import React, { useEffect, useState } from "react";
-import { Loader2, Check, X, Clock, MessageCircle, User } from "lucide-react";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  CalendarDays,
+  Check,
+  ClipboardList,
+  Clock,
+  Hourglass,
+  Loader2,
+  MessageCircle,
+  RotateCcw,
+  Star,
+  WifiOff,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import EmptyState from "@/components/ui/EmptyState";
+import { ListSkeleton } from "@/components/ui/Skeleton";
+import UserAvatar from "@/components/ui/UserAvatar";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChat } from "@/contexts/ChatContext";
 import { toast } from "@/components/ui/use-toast";
+import { formatINR, formatRideDate, formatRideTime, isRidePast } from "@/lib/rideUtils";
 
-const BookingRequests = () => {
+const statusStyles = {
+  pending: { className: "badge-amber", label: "Pending", icon: Hourglass },
+  confirmed: { className: "badge-green", label: "Confirmed", icon: Check },
+  completed: { className: "badge-teal", label: "Completed", icon: Check },
+  cancelled: { className: "badge-red", label: "Closed", icon: X },
+};
+
+const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRetry }) => {
   const { user } = useAuth();
   const { openChat } = useChat();
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [toCancel, setToCancel] = useState(null);
 
   const isDriver = user?.userType === "driver";
 
-  useEffect(() => {
-    const fetchBookings = async () => {
-      setLoading(true);
-      try {
-        const endpoint = isDriver ? "/bookings/driver" : "/bookings/rider";
-        const res = await api.get(endpoint);
-        setBookings(res.data);
-      } catch (error) {
-        console.error("Failed to fetch bookings", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchBookings();
-  }, [isDriver]);
+  const updateStatus = (bookingId, status) =>
+    setBookings((prev) => prev.map((b) => (b._id === bookingId ? { ...b, status } : b)));
 
   const handleConfirm = async (bookingId) => {
     setActionLoading(bookingId);
     try {
       await api.put(`/bookings/${bookingId}/confirm`);
-      setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: "confirmed" } : b))
-      );
-      toast({ title: "Booking Confirmed!", description: "The rider has been notified and can now chat with you." });
+      updateStatus(bookingId, "confirmed");
+      toast({
+        title: "Booking confirmed",
+        description: "The rider has been notified and can now chat with you.",
+      });
     } catch (error) {
-      toast({ title: "Error", description: error.response?.data?.message || "Failed to confirm", variant: "destructive" });
+      toast({
+        title: "Could not confirm",
+        description: error.response?.data?.message || "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setActionLoading(null);
     }
   };
 
-  const handleCancel = async (bookingId) => {
+  const handleCancel = async () => {
+    if (!toCancel) return;
+    const bookingId = toCancel._id;
     setActionLoading(bookingId);
     try {
       await api.put(`/bookings/${bookingId}/cancel`);
-      setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: "cancelled" } : b))
-      );
-      toast({ title: "Booking Declined", description: "The rider has been notified." });
+      updateStatus(bookingId, "cancelled");
+      toast({
+        title: isDriver ? "Request declined" : "Booking cancelled",
+        description: isDriver ? "The rider has been notified." : "The driver has been notified.",
+      });
+      setToCancel(null);
     } catch (error) {
-      toast({ title: "Error", description: error.response?.data?.message || "Failed to cancel", variant: "destructive" });
+      toast({
+        title: "Could not cancel",
+        description: error.response?.data?.message || "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setActionLoading(null);
     }
@@ -65,190 +90,219 @@ const BookingRequests = () => {
     const otherUser = isDriver ? booking.rider : booking.driver;
     openChat({
       rideId: booking.ride?._id,
-      recipient: {
-        _id: otherUser?._id,
-        name: otherUser?.name,
-      },
+      recipient: { _id: otherUser?._id, name: otherUser?.name },
     });
   };
 
-  if (loading) {
+  if (loading) return <ListSkeleton rows={2} />;
+
+  if (loadError) {
     return (
-      <div className="glass-card p-16 flex justify-center">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
-      </div>
+      <EmptyState
+        tone="error"
+        icon={WifiOff}
+        title="We couldn't load your bookings"
+        description="Check your connection and try again."
+        action={
+          onRetry && (
+            <Button variant="brand" onClick={onRetry}>
+              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+              Try again
+            </Button>
+          )
+        }
+      />
     );
   }
 
-  const pendingBookings = bookings.filter((b) => b.status === "pending");
-  const confirmedBookings = bookings.filter((b) => b.status === "confirmed");
-  const cancelledBookings = bookings.filter((b) => b.status === "cancelled");
+  if (bookings.length === 0) {
+    return (
+      <EmptyState
+        icon={ClipboardList}
+        title={isDriver ? "No booking requests yet" : "You haven't requested a ride yet"}
+        description={
+          isDriver
+            ? "When riders ask for a seat on your rides, you can confirm or decline them here."
+            : "Find a ride on your route and request a seat. You'll see the driver's answer here."
+        }
+        action={
+          !isDriver && (
+            <Button asChild variant="brand">
+              <Link to="/search">Find a ride</Link>
+            </Button>
+          )
+        }
+      />
+    );
+  }
+
+  const groups = [
+    {
+      id: "pending",
+      title: isDriver ? "Waiting for your reply" : "Waiting for the driver",
+      tone: "text-amber-300",
+      items: bookings.filter((b) => b.status === "pending"),
+    },
+    {
+      id: "confirmed",
+      title: "Confirmed",
+      tone: "text-emerald-300",
+      items: bookings.filter((b) => b.status === "confirmed" || b.status === "completed"),
+    },
+    {
+      id: "cancelled",
+      title: "Declined or cancelled",
+      tone: "text-slate-300",
+      items: bookings.filter((b) => b.status === "cancelled"),
+    },
+  ].filter((group) => group.items.length > 0);
 
   return (
-    <div className="space-y-6">
-      {/* Pending */}
-      {pendingBookings.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            Pending ({pendingBookings.length})
-          </h3>
+    <div className="space-y-7">
+      {groups.map((group) => (
+        <section key={group.id} aria-labelledby={`bookings-${group.id}`}>
+          <h2
+            id={`bookings-${group.id}`}
+            className={`mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider ${group.tone}`}
+          >
+            {group.title}
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-200">
+              {group.items.length}
+            </span>
+          </h2>
           <div className="space-y-3">
-            {pendingBookings.map((booking) => (
+            {group.items.map((booking) => (
               <BookingCard
                 key={booking._id}
                 booking={booking}
                 isDriver={isDriver}
                 onConfirm={handleConfirm}
-                onCancel={handleCancel}
+                onCancel={setToCancel}
                 onChat={handleChat}
-                actionLoading={actionLoading}
+                busy={actionLoading === booking._id}
               />
             ))}
           </div>
-        </div>
-      )}
+        </section>
+      ))}
 
-      {/* Confirmed */}
-      {confirmedBookings.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-teal-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <Check className="w-4 h-4" />
-            Confirmed ({confirmedBookings.length})
-          </h3>
-          <div className="space-y-3">
-            {confirmedBookings.map((booking) => (
-              <BookingCard
-                key={booking._id}
-                booking={booking}
-                isDriver={isDriver}
-                onConfirm={handleConfirm}
-                onCancel={handleCancel}
-                onChat={handleChat}
-                actionLoading={actionLoading}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Cancelled */}
-      {cancelledBookings.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <X className="w-4 h-4" />
-            Declined ({cancelledBookings.length})
-          </h3>
-          <div className="space-y-3">
-            {cancelledBookings.map((booking) => (
-              <BookingCard
-                key={booking._id}
-                booking={booking}
-                isDriver={isDriver}
-                onConfirm={handleConfirm}
-                onCancel={handleCancel}
-                onChat={handleChat}
-                actionLoading={actionLoading}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Empty */}
-      {bookings.length === 0 && (
-        <div className="glass-card p-12 text-center">
-          <User className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-white mb-1">
-            {isDriver ? "No booking requests yet" : "No ride requests yet"}
-          </h3>
-          <p className="text-sm text-slate-400">
-            {isDriver
-              ? "When riders request your rides, they'll appear here."
-              : "When you request rides, your requests will appear here."}
-          </p>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(toCancel)}
+        onOpenChange={(open) => !open && !actionLoading && setToCancel(null)}
+        destructive
+        loading={Boolean(actionLoading)}
+        onConfirm={handleCancel}
+        title={
+          isDriver
+            ? toCancel?.status === "confirmed"
+              ? "Cancel this rider's seat?"
+              : "Decline this request?"
+            : "Cancel this booking?"
+        }
+        description={
+          toCancel
+            ? isDriver
+              ? `${toCancel.rider?.name || "The rider"} will be told they no longer have a seat on this ride.`
+              : "You will give up your seat and the driver will be notified. This can't be undone."
+            : ""
+        }
+        confirmLabel={isDriver && toCancel?.status !== "confirmed" ? "Decline request" : "Cancel booking"}
+      />
     </div>
   );
 };
 
-const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, actionLoading }) => {
+const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, busy }) => {
   const otherUser = isDriver ? booking.rider : booking.driver;
-  const statusColors = {
-    pending: "text-amber-400 border-amber-400/20 bg-amber-400/8",
-    confirmed: "text-teal-400 border-teal-400/20 bg-teal-400/8",
-    cancelled: "text-red-400 border-red-400/20 bg-red-400/8",
-  };
+  const status = statusStyles[booking.status] || statusStyles.pending;
+  const StatusIcon = status.icon;
+  const ride = booking.ride;
+  const ridePast = ride ? isRidePast(ride) : true;
+  const isOpen = booking.status === "pending" || booking.status === "confirmed";
+  const isVerified = otherUser?.aadharVerified || otherUser?.licenseVerified;
 
   return (
-    <div className="glass-card p-4">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        {/* User info */}
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-10 h-10 bg-cyan-400/10 border border-cyan-400/20 rounded-full flex items-center justify-center flex-shrink-0">
-            <span className="text-cyan-400 font-semibold text-sm">
-              {otherUser?.name?.charAt(0)?.toUpperCase() || "?"}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="text-white font-medium text-sm truncate">
-              {otherUser?.name || "Unknown"}
-            </p>
-            <p className="text-xs text-slate-400">
-              {booking.ride?.from} → {booking.ride?.to}
-            </p>
-            {booking.ride?.date && (
-              <p className="text-xs text-slate-500">
-                {new Date(booking.ride.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} • {booking.ride.time} • ₹{booking.ride.price}
+    <article className="glass-card p-4 sm:p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+          <UserAvatar name={otherUser?.name} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="truncate font-semibold text-white">
+                {otherUser?.name || "Deleted user"}
               </p>
+              <span className="text-xs text-slate-400">{isDriver ? "wants a seat" : "is driving"}</span>
+              {typeof otherUser?.rating === "number" && (
+                <span className="flex items-center gap-1 text-xs text-slate-300">
+                  <Star className="h-3 w-3 fill-current text-amber-400" aria-hidden="true" />
+                  {otherUser.rating.toFixed(1)}
+                </span>
+              )}
+              {isVerified && <VerifiedBadge className="px-2 py-0.5 text-[11px]" />}
+            </div>
+
+            {ride ? (
+              <>
+                <p className="mt-1 text-sm text-slate-200">
+                  {ride.from} <span className="text-slate-400">→</span> {ride.to}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="badge">
+                    <CalendarDays className="h-3 w-3" aria-hidden="true" />
+                    {formatRideDate(ride.date)}
+                  </span>
+                  <span className="badge">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    {formatRideTime(ride.time)}
+                  </span>
+                  <span className="badge badge-teal">{formatINR(ride.price)}</span>
+                </div>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-slate-400">This ride was removed by the driver.</p>
             )}
           </div>
         </div>
 
-        {/* Status & Actions */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`badge text-xs ${statusColors[booking.status] || ""}`}>
-            {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <span className={`badge ${status.className}`}>
+            <StatusIcon className="h-3 w-3" aria-hidden="true" />
+            {status.label}
           </span>
 
           {booking.status === "pending" && isDriver && (
-            <>
-              <Button
-                size="sm"
-                onClick={() => onConfirm(booking._id)}
-                disabled={actionLoading === booking._id}
-                className="bg-teal-400/10 text-teal-400 hover:bg-teal-400/20 border border-teal-400/20 text-xs"
-              >
-                {actionLoading === booking._id ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <><Check className="w-3 h-3 mr-1" />Confirm</>
-                )}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => onCancel(booking._id)}
-                disabled={actionLoading === booking._id}
-                className="bg-red-400/10 text-red-400 hover:bg-red-400/20 border border-red-400/20 text-xs"
-              >
-                <X className="w-3 h-3 mr-1" />Decline
-              </Button>
-            </>
-          )}
-
-          {booking.status === "confirmed" && (
             <Button
               size="sm"
-              onClick={() => onChat(booking)}
-              className="bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400/20 border border-cyan-400/20 text-xs"
+              variant="brand"
+              className="h-10"
+              onClick={() => onConfirm(booking._id)}
+              disabled={busy || ridePast}
             >
-              <MessageCircle className="w-3 h-3 mr-1" />Chat
+              {busy ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+              )}
+              Confirm
+            </Button>
+          )}
+
+          {booking.status === "confirmed" && ride && (
+            <Button size="sm" variant="soft" className="h-10" onClick={() => onChat(booking)}>
+              <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+              Chat
+            </Button>
+          )}
+
+          {isOpen && (!ridePast || booking.status === "pending") && (
+            <Button size="sm" variant="danger" className="h-10" onClick={() => onCancel(booking)} disabled={busy}>
+              <X className="mr-2 h-4 w-4" aria-hidden="true" />
+              {isDriver ? (booking.status === "pending" ? "Decline" : "Cancel seat") : "Cancel"}
             </Button>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

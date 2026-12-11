@@ -140,4 +140,17 @@ const getReviewsForUser = async (req, res) => {
   }
 };
 
-module.exports = { createReview, getReviewsForUser };
+// @desc    Ride ids the logged-in user has already reviewed
+// @route   GET /api/reviews/given
+// @access  Private
+const getGivenReviews = async (req, res) => {
+  try {
+    const rideIds = await Review.find({ reviewer: req.user._id }).distinct("ride");
+    res.json(rideIds);
+  } catch (error) {
+    console.error("Get Given Reviews Error:", error);
+    res.status(500).json({ message: "Server error fetching reviews" });
+  }
+};
+
+module.exports = { createReview, getReviewsForUser, getGivenReviews };
