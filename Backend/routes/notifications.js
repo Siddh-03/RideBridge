@@ -5,6 +5,7 @@ const {
   markAsRead,
   markAllRead,
   getUnreadCount,
+  deleteNotification,
 } = require("../controllers/notificationController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -19,5 +20,8 @@ router.put("/read-all", protect, markAllRead);
 
 // @route   PUT /api/notifications/:id/read
 router.put("/:id/read", protect, markAsRead);
+
+// @route   DELETE /api/notifications/:id
+router.delete("/:id", protect, deleteNotification);
 
 module.exports = router;

@@ -25,7 +25,7 @@ const requestBooking = async (req, res) => {
       return res.status(400).json({ message: "You can't book your own ride" });
     }
 
-    if (ride.status === "cancelled" || ride.status === "completed") {
+    if (["cancelled", "completed", "ongoing"].includes(ride.status)) {
       return res
         .status(400)
         .json({ message: "This ride is no longer accepting requests" });
@@ -102,6 +102,12 @@ const confirmBooking = async (req, res) => {
       return res.status(400).json({ message: "This ride no longer exists" });
     }
 
+    if (["cancelled", "completed", "ongoing"].includes(booking.ride.status)) {
+      return res.status(400).json({
+        message: `This ride is ${booking.ride.status}, so new riders can't be added`,
+      });
+    }
+
     // Take a seat only if one is still free (guards against overbooking)
     const ride = await Ride.findOneAndUpdate(
       { _id: booking.ride._id, availableSeats: { $gt: 0 } },
@@ -161,6 +167,12 @@ const cancelBooking = async (req, res) => {
       return res.status(400).json({ message: "Already cancelled" });
     }
 
+    if (booking.status === "completed") {
+      return res
+        .status(400)
+        .json({ message: "A completed trip can't be cancelled" });
+    }
+
     // If was confirmed, restore seat
     if (booking.status === "confirmed" && booking.ride) {
       await Ride.findByIdAndUpdate(booking.ride._id, {
@@ -207,7 +219,7 @@ const cancelBooking = async (req, res) => {
 const getDriverBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ driver: req.user._id })
-      .populate("rider", "name mobile email rating aadharVerified")
+      .populate("rider", "name mobile email rating aadharVerified avatarVersion")
       .populate("ride", RIDE_FIELDS)
       .sort({ createdAt: -1 });
     res.json(bookings);
@@ -225,7 +237,7 @@ const getRiderBookings = async (req, res) => {
     const bookings = await Booking.find({ rider: req.user._id })
       .populate(
         "driver",
-        "name mobile email rating vehicleType aadharVerified licenseVerified"
+        "name mobile email rating vehicleType aadharVerified licenseVerified avatarVersion"
       )
       .populate("ride", RIDE_FIELDS)
       .sort({ createdAt: -1 });

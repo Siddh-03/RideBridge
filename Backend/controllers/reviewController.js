@@ -118,7 +118,7 @@ const getReviewsForUser = async (req, res) => {
     }
 
     const reviews = await Review.find({ reviewee: req.params.userId })
-      .populate("reviewer", "name")
+      .populate("reviewer", "name avatarVersion")
       .sort({ createdAt: -1 })
       .limit(50);
 

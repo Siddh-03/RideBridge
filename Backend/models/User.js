@@ -17,6 +17,23 @@ const UserSchema = new mongoose.Schema({
   vehicleType: { type: String, enum: ['bike', 'car', 'suv', 'auto', 'van', 'other', ''] },
   seats: { type: Number, min: 1, max: 8 },
   rating: { type: Number, default: 5.0 },
+  bio: { type: String, trim: true, maxlength: 200 },
+  // Profile photo, stored as a small resized image. Never loaded by default.
+  avatar: { type: Buffer, select: false },
+  avatarType: { type: String, select: false },
+  // Bumped on every change so browsers know when to refetch the photo
+  avatarVersion: { type: Number, default: 0 },
+  // People to reach in an emergency (shown on the SOS screen)
+  emergencyContacts: {
+    type: [
+      {
+        name: { type: String, required: true, trim: true, maxlength: 60 },
+        phone: { type: String, required: true, trim: true, maxlength: 15 },
+        relation: { type: String, trim: true, maxlength: 30 },
+      },
+    ],
+    default: [],
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

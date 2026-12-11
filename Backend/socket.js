@@ -4,10 +4,13 @@ const Ride = require("./models/Ride");
 const Conversation = require("./models/Conversation");
 const Message = require("./models/Message");
 const { isValidObjectId } = require("./utils/validators");
+const { setIO } = require("./utils/realtime");
 
 const MAX_MESSAGE_LENGTH = 2000;
 
 const initSocket = (io) => {
+  setIO(io);
+
   // --- Socket.IO Middleware for Authentication ---
   io.use(async (socket, next) => {
     try {
