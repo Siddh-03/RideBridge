@@ -1,15 +1,36 @@
 // ridebridge-backend/controllers/rideController.js
 
 const Ride = require("../models/Ride");
-const User = require("../models/User");
-const mongoose = require("mongoose");
+const Booking = require("../models/Booking");
+const { createNotification } = require("./notificationController");
+const { escapeRegex, isValidObjectId } = require("../utils/validators");
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DRIVER_FIELDS = "name rating vehicleType aadharVerified licenseVerified";
+const VEHICLE_TYPES = ["bike", "car", "suv", "auto", "van", "other"];
+
+// Ride dates are stored as UTC midnight of the chosen calendar day
+const utcDayStart = (d) =>
+  new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+
+const isAtLeastOneHourAhead = (date, time) => {
+  const rideDateTime = new Date(`${date}T${time}`);
+  if (Number.isNaN(rideDateTime.getTime())) return false;
+  return rideDateTime > new Date(Date.now() + 60 * 60 * 1000);
+};
+
+// Match on the first part of a location ("Pune" out of "Pune, Maharashtra")
+// so that rides typed by hand and rides picked from autocomplete both match.
+const locationRegex = (value) => {
+  const firstPart = String(value).split(",")[0].trim();
+  return new RegExp(escapeRegex(firstPart || String(value).trim()), "i");
+};
 
 /**
  * @desc    Create a new ride
  * @route   POST /api/rides
  * @access  Private (Driver only)
  */
-// MODIFIED VERSION of createRide
 const createRide = async (req, res) => {
   const {
     from,
@@ -22,54 +43,62 @@ const createRide = async (req, res) => {
     vehicleType,
   } = req.body;
 
-  // --- Robust validation ---
-  if (!from || !to || !date || !time || !price || !availableSeats) {
+  if (
+    !from ||
+    !to ||
+    !date ||
+    !time ||
+    price === undefined ||
+    price === "" ||
+    !availableSeats
+  ) {
     return res
       .status(400)
       .json({ message: "Please fill out all required fields." });
   }
 
-  // --- NEW TIME VALIDATION ---
   try {
-    const rideDateTime = new Date(`${date}T${time}`);
-    // Get time 1 hour from now
-    const oneHourFromNow = new Date(Date.now() + 60 * 60 * 1000);
-
-    if (rideDateTime <= oneHourFromNow) {
-      return res
-        .status(400)
-        .json({ message: "Ride time must be at least 1 hour in the future." });
-    }
-    // --- END NEW TIME VALIDATION ---
-
     if (req.user.userType !== "driver") {
       return res
         .status(403)
         .json({ message: "Only drivers can create rides." });
     }
 
-    const rideData = {
-      // ... (rest of your rideData object is correct)
+    const priceNumber = Number(price);
+    const seatsNumber = Number(availableSeats);
+    if (!Number.isFinite(priceNumber) || priceNumber < 0) {
+      return res.status(400).json({ message: "Please enter a valid price." });
+    }
+    if (!Number.isInteger(seatsNumber) || seatsNumber < 1 || seatsNumber > 8) {
+      return res
+        .status(400)
+        .json({ message: "Available seats must be between 1 and 8." });
+    }
+
+    if (!isAtLeastOneHourAhead(date, time)) {
+      return res
+        .status(400)
+        .json({ message: "Ride time must be at least 1 hour in the future." });
+    }
+
+    const ride = new Ride({
       driver: req.user._id,
       from,
       to,
       date,
       time,
-      price: Number(price),
-      availableSeats: Number(availableSeats),
+      price: priceNumber,
+      availableSeats: seatsNumber,
       frequency,
       vehicleType: vehicleType
         ? String(vehicleType).toLowerCase()
         : req.user.vehicleType,
-    };
+    });
 
-    const ride = new Ride(rideData);
     const createdRide = await ride.save();
     res.status(201).json(createdRide);
   } catch (error) {
-    // ... (rest of your catch block is correct)
     if (error.name === "ValidationError") {
-      console.error("Ride Validation Error:", error.errors);
       const messages = Object.values(error.errors).map((val) => val.message);
       return res
         .status(400)
@@ -89,63 +118,72 @@ const searchRides = async (req, res) => {
   try {
     const { from, to, date, seats, time, rideType, gender, vehicleType } =
       req.query;
-    let query = {};
+    const query = { status: { $nin: ["cancelled", "completed"] } };
 
-    // Use a "starts with" regex for better performance and accuracy
-    if (from) query.from = { $regex: "^" + from, $options: "i" };
-    if (to) query.to = { $regex: "^" + to, $options: "i" };
-    if (seats) query.availableSeats = { $gte: Number(seats) };
-    if (time) query.time = { $gte: time };
+    if (from) query.from = locationRegex(from);
+    if (to) query.to = locationRegex(to);
+    if (seats && Number(seats) > 0) {
+      query.availableSeats = { $gte: Number(seats) };
+    }
     if (rideType && rideType !== "any") query.frequency = rideType;
+    if (vehicleType && vehicleType !== "any") {
+      query.vehicleType = String(vehicleType).toLowerCase();
+    }
 
     const now = new Date();
-    // Get the start of today, respecting local timezone
-    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    const todayStart = utcDayStart(now);
+    const tomorrowStart = new Date(todayStart.getTime() + DAY_MS);
     const currentTime = now.toTimeString().slice(0, 5); // "HH:MM"
+    const minTime = time && /^\d{2}:\d{2}$/.test(time) ? time : null;
+    // Rides leaving today must still be in the future
+    const todayMinTime = minTime && minTime > currentTime ? minTime : currentTime;
 
     if (date) {
-      const searchDate = new Date(date); // This creates a Date object at 00:00 UTC
-      // We must compare apples to apples, so set it to 00:00 in the local timezone
-      const searchDateMidnight = new Date(
-        searchDate.valueOf() + searchDate.getTimezoneOffset() * 60 * 1000
+      const searchDate = new Date(date);
+      if (Number.isNaN(searchDate.getTime())) {
+        return res.status(400).json({ message: "Invalid date" });
+      }
+      const dayStart = new Date(
+        Date.UTC(
+          searchDate.getUTCFullYear(),
+          searchDate.getUTCMonth(),
+          searchDate.getUTCDate()
+        )
       );
 
-      const nextDay = new Date(searchDateMidnight);
-      nextDay.setDate(searchDateMidnight.getDate() + 1);
-
-      // Always set the date range first
-      query.date = { $gte: searchDateMidnight, $lt: nextDay };
-
-      if (searchDateMidnight.getTime() < today.getTime()) {
-        // User is searching for a past date
-        // Add a condition that's impossible to meet
-        query.status = "this-will-not-exist";
-      } else if (searchDateMidnight.getTime() === today.getTime()) {
-        // User is searching for today, so we must also filter by time
-        query.time = { $gte: currentTime };
+      // Nothing to show for days that are already over
+      if (dayStart.getTime() < todayStart.getTime()) {
+        return res.json([]);
       }
-      // If it's a future date, the date-only filter is fine
+
+      query.date = { $gte: dayStart, $lt: new Date(dayStart.getTime() + DAY_MS) };
+      if (dayStart.getTime() === todayStart.getTime()) {
+        query.time = { $gte: todayMinTime };
+      } else if (minTime) {
+        query.time = { $gte: minTime };
+      }
     } else {
-      // No date specified: Get all rides from this moment on
+      const laterDays = { date: { $gte: tomorrowStart } };
+      if (minTime) laterDays.time = { $gte: minTime };
       query.$or = [
-        { date: { $gt: today } }, // All rides on future dates
-        { date: today, time: { $gte: currentTime } }, // Rides today, but in the future
+        laterDays,
+        {
+          date: { $gte: todayStart, $lt: tomorrowStart },
+          time: { $gte: todayMinTime },
+        },
       ];
     }
 
-    // Date filtering is already handled above
+    let rides = await Ride.find(query)
+      .populate("driver", `${DRIVER_FIELDS} gender`)
+      .sort({ date: 1, time: 1 })
+      .limit(200);
 
-    let rides = await Ride.find(query).populate(
-      "driver",
-      "name rating gender vehicleType"
-    );
+    // Rides whose driver account no longer exists cannot be booked
+    rides = rides.filter((ride) => ride.driver);
 
-    // --- Client-side filtering for gender and vehicleType ---
     if (gender && gender !== "any") {
       rides = rides.filter((ride) => ride.driver.gender === gender);
-    }
-    if (vehicleType && vehicleType !== "any") {
-      rides = rides.filter((ride) => ride.vehicleType === vehicleType);
     }
 
     res.json(rides);
@@ -162,9 +200,12 @@ const searchRides = async (req, res) => {
  */
 const getRideById = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "Ride not found" });
+    }
     const ride = await Ride.findById(req.params.id).populate(
       "driver",
-      "name rating vehicleType"
+      DRIVER_FIELDS
     );
 
     if (ride) res.json(ride);
@@ -197,17 +238,41 @@ const getMyOfferedRides = async (req, res) => {
  */
 const getMyBookedRides = async (req, res) => {
   try {
-    const rides = await Ride.find({ "bookings.userId": req.user._id })
-      .populate("driver", "name rating vehicleType")
+    // Bookings live in their own collection; older rides kept them embedded.
+    const bookings = await Booking.find({
+      rider: req.user._id,
+      status: { $ne: "cancelled" },
+    }).select("ride status");
+
+    const bookingByRide = new Map(
+      bookings.map((b) => [b.ride.toString(), b])
+    );
+
+    const rides = await Ride.find({
+      $or: [
+        { _id: { $in: bookings.map((b) => b.ride) } },
+        { "bookings.userId": req.user._id },
+      ],
+    })
+      .populate("driver", DRIVER_FIELDS)
       .sort({ date: -1 });
-    res.json(rides);
+
+    res.json(
+      rides.map((ride) => {
+        const booking = bookingByRide.get(ride._id.toString());
+        return {
+          ...ride.toObject(),
+          myBooking: booking
+            ? { _id: booking._id, status: booking.status }
+            : null,
+        };
+      })
+    );
   } catch (error) {
     console.error("Error fetching booked rides:", error);
     res.status(500).json({ message: "Server error fetching booked rides" });
   }
 };
-
-// ... (keep all existing functions like createRide, searchRides, etc.)
 
 /**
  * @desc    Update a ride
@@ -222,37 +287,63 @@ const updateRide = async (req, res) => {
       return res.status(404).json({ message: "Ride not found" });
     }
 
-    // Check if the logged-in user is the driver
     if (ride.driver.toString() !== req.user._id.toString()) {
       return res
         .status(401)
         .json({ message: "User not authorized to update this ride" });
     }
 
-    const { date, time } = req.body;
+    // Only these fields may be edited by the driver
+    const { from, to, date, time, price, availableSeats, frequency, vehicleType } =
+      req.body;
 
-    // --- Time Validation ---
-    // Check if the new date/time is at least 1 hour in the future
-    if (date && time) {
-      const rideDateTime = new Date(`${date}T${time}`);
-      const oneHourFromNow = new Date(Date.now() + 60 * 60 * 1000);
-
-      if (rideDateTime <= oneHourFromNow) {
+    // Only re-check the schedule when the driver actually changes it
+    const currentDate = ride.date.toISOString().split("T")[0];
+    const nextDate = date ? String(date).slice(0, 10) : currentDate;
+    const nextTime = time || ride.time;
+    if (nextDate !== currentDate || nextTime !== ride.time) {
+      if (!isAtLeastOneHourAhead(nextDate, nextTime)) {
         return res
           .status(400)
           .json({ message: "Ride time must be at least 1 hour in the future" });
       }
     }
 
-    // Update the ride
-    const updatedRide = await Ride.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true } // 'new: true' returns the modified doc
-    );
+    if (from !== undefined) ride.from = from;
+    if (to !== undefined) ride.to = to;
+    if (date) ride.date = date;
+    if (time) ride.time = time;
+    if (frequency) ride.frequency = frequency;
+    if (vehicleType) {
+      const type = String(vehicleType).toLowerCase();
+      if (VEHICLE_TYPES.includes(type)) ride.vehicleType = type;
+    }
+    if (price !== undefined && price !== "") {
+      const priceNumber = Number(price);
+      if (!Number.isFinite(priceNumber) || priceNumber < 0) {
+        return res.status(400).json({ message: "Please enter a valid price." });
+      }
+      ride.price = priceNumber;
+    }
+    if (availableSeats !== undefined && availableSeats !== "") {
+      const seatsNumber = Number(availableSeats);
+      if (!Number.isInteger(seatsNumber) || seatsNumber < 0 || seatsNumber > 8) {
+        return res
+          .status(400)
+          .json({ message: "Available seats must be between 0 and 8." });
+      }
+      ride.availableSeats = seatsNumber;
+    }
 
+    const updatedRide = await ride.save();
     res.json(updatedRide);
   } catch (error) {
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((val) => val.message);
+      return res
+        .status(400)
+        .json({ message: `Validation Error: ${messages.join(", ")}` });
+    }
     console.error("Update Ride Error:", error);
     res.status(500).json({ message: "Server error updating ride" });
   }
@@ -277,6 +368,28 @@ const deleteRide = async (req, res) => {
         .json({ message: "User not authorized to delete this ride" });
     }
 
+    // Let riders with open requests know, and close those requests
+    const openBookings = await Booking.find({
+      ride: ride._id,
+      status: { $in: ["pending", "confirmed"] },
+    });
+
+    await Booking.updateMany(
+      { ride: ride._id, status: { $in: ["pending", "confirmed"] } },
+      { status: "cancelled" }
+    );
+
+    await Promise.all(
+      openBookings.map((booking) =>
+        createNotification({
+          userId: booking.rider,
+          type: "booking_cancelled",
+          title: "Ride Cancelled",
+          message: `${req.user.name} cancelled the ride from ${ride.from} to ${ride.to}. Search again to find another ride.`,
+        })
+      )
+    );
+
     await Ride.deleteOne({ _id: req.params.id });
     res.json({ message: "Ride removed successfully" });
   } catch (error) {
@@ -286,7 +399,7 @@ const deleteRide = async (req, res) => {
 };
 
 /**
- * @desc    Request to book a seat on a ride
+ * @desc    Request to book a seat on a ride (legacy embedded bookings)
  * @route   POST /api/rides/:id/book
  * @access  Private
  */
@@ -319,13 +432,11 @@ const requestToBookRide = async (req, res) => {
         .json({ message: "No available seats on this ride" });
     }
 
-    const booking = {
+    ride.bookings.push({
       userId: req.user._id,
       seatsBooked: 1,
       status: "requested",
-    };
-
-    ride.bookings.push(booking);
+    });
     await ride.save();
 
     res.status(201).json({ message: "Booking request sent successfully" });
@@ -338,7 +449,7 @@ const requestToBookRide = async (req, res) => {
 };
 
 /**
- * @desc    Update booking status (confirm or cancel)
+ * @desc    Update booking status (confirm or cancel, legacy embedded bookings)
  * @route   PUT /api/rides/:rideId/bookings/:bookingId
  * @access  Private
  */
@@ -381,6 +492,9 @@ const updateBookingStatus = async (req, res) => {
       booking.status = "confirmed";
       ride.availableSeats -= booking.seatsBooked;
     } else if (status === "cancelled") {
+      if (booking.status === "cancelled") {
+        return res.status(400).json({ message: "Booking is already cancelled" });
+      }
       if (booking.status === "confirmed") {
         ride.availableSeats += booking.seatsBooked;
       }

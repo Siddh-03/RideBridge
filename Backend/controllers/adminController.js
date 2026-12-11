@@ -4,6 +4,7 @@ const User = require("../models/User");
 const Ride = require("../models/Ride");
 const Booking = require("../models/Booking");
 const Review = require("../models/Review");
+const { escapeRegex } = require("../utils/validators");
 
 // @desc    Get aggregate dashboard stats
 // @route   GET /api/admin/stats
@@ -19,13 +20,29 @@ const getAdminStats = async (req, res) => {
         Review.countDocuments(),
       ]);
 
-    // Revenue from confirmed bookings (embedded in rides)
-    const revenueResult = await Ride.aggregate([
-      { $unwind: "$bookings" },
-      { $match: { "bookings.status": "confirmed" } },
-      { $group: { _id: null, total: { $sum: "$price" } } },
+    // Value of confirmed seats: bookings collection plus older embedded bookings
+    const [bookingRevenue, legacyRevenue] = await Promise.all([
+      Booking.aggregate([
+        { $match: { status: { $in: ["confirmed", "completed"] } } },
+        {
+          $lookup: {
+            from: "rides",
+            localField: "ride",
+            foreignField: "_id",
+            as: "ride",
+          },
+        },
+        { $unwind: "$ride" },
+        { $group: { _id: null, total: { $sum: "$ride.price" } } },
+      ]),
+      Ride.aggregate([
+        { $unwind: "$bookings" },
+        { $match: { "bookings.status": "confirmed" } },
+        { $group: { _id: null, total: { $sum: "$price" } } },
+      ]),
     ]);
-    const totalRevenue = revenueResult[0]?.total || 0;
+    const totalRevenue =
+      (bookingRevenue[0]?.total || 0) + (legacyRevenue[0]?.total || 0);
 
     // Active rides (upcoming)
     const activeRides = await Ride.countDocuments({ date: { $gte: new Date() } });
@@ -200,7 +217,7 @@ const getAllUsers = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
-    const search = req.query.search || "";
+    const search = escapeRegex(req.query.search || "");
     const type = req.query.type || "";
 
     const query = { userType: { $ne: "admin" } };
@@ -237,7 +254,7 @@ const getAllRides = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
-    const search = req.query.search || "";
+    const search = escapeRegex(req.query.search || "");
 
     const query = {};
     if (search) {
@@ -272,8 +289,16 @@ const deleteUser = async (req, res) => {
     if (user.userType === "admin") return res.status(400).json({ message: "Cannot delete admin" });
 
     await User.findByIdAndDelete(req.params.id);
-    // Also delete their rides
+    // Also delete their rides and close any bookings tied to them
+    const rideIds = await Ride.find({ driver: req.params.id }).distinct("_id");
     await Ride.deleteMany({ driver: req.params.id });
+    await Booking.deleteMany({
+      $or: [
+        { rider: req.params.id },
+        { driver: req.params.id },
+        { ride: { $in: rideIds } },
+      ],
+    });
 
     res.json({ message: "User deleted" });
   } catch (error) {
@@ -290,6 +315,10 @@ const deleteRide = async (req, res) => {
     if (!ride) return res.status(404).json({ message: "Ride not found" });
 
     await Ride.findByIdAndDelete(req.params.id);
+    await Booking.updateMany(
+      { ride: req.params.id, status: { $in: ["pending", "confirmed"] } },
+      { status: "cancelled" }
+    );
     res.json({ message: "Ride deleted" });
   } catch (error) {
     console.error("Delete Ride Error:", error);

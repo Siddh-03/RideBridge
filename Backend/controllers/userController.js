@@ -1,5 +1,6 @@
 // ridebridge-backend/controllers/userController.js
 const User = require("../models/User");
+const { validateAadhar, validateLicense } = require("../utils/validators");
 
 // @desc    Get user profile
 // @route   GET /api/users/profile
@@ -26,10 +27,27 @@ const updateUserProfile = async (req, res) => {
       user.name = req.body.name || user.name;
       user.email = req.body.email || user.email; // Consider email verification if changed
       user.mobile = req.body.mobile || user.mobile; // Consider mobile verification if changed
-      user.aadhar =
-        req.body.aadhar !== undefined ? req.body.aadhar : user.aadhar; // Be careful with sensitive data updates
-      user.license =
-        req.body.license !== undefined ? req.body.license : user.license;
+
+      // Identity documents are re-validated whenever they change, so the
+      // "verified" flags always describe the value that is stored.
+      const { aadhar, license } = req.body;
+      if (aadhar !== undefined && aadhar !== (user.aadhar || "")) {
+        if (aadhar && !validateAadhar(aadhar)) {
+          return res.status(400).json({ message: "Invalid Aadhaar number" });
+        }
+        user.aadhar = aadhar;
+        user.aadharVerified = Boolean(aadhar);
+      }
+      if (license !== undefined && license !== (user.license || "")) {
+        if (license && !validateLicense(license)) {
+          return res.status(400).json({
+            message:
+              "Invalid Driving License format. Expected format: XX0020190001234",
+          });
+        }
+        user.license = license;
+        user.licenseVerified = Boolean(license);
+      }
 
       // Only allow drivers to update vehicle details
       if (user.userType === "driver") {
@@ -38,7 +56,10 @@ const updateUserProfile = async (req, res) => {
           req.body.vehicleType !== undefined
             ? String(req.body.vehicleType).toLowerCase()
             : user.vehicleType;
-        user.seats = req.body.seats !== undefined ? req.body.seats : user.seats;
+        user.seats =
+          req.body.seats !== undefined && req.body.seats !== ""
+            ? req.body.seats
+            : user.seats;
       }
       // Note: Don't allow changing userType or password here. Create separate endpoints if needed.
 
@@ -53,6 +74,8 @@ const updateUserProfile = async (req, res) => {
         mobile: userWithoutPassword.mobile,
         aadhar: userWithoutPassword.aadhar,
         license: userWithoutPassword.license,
+        aadharVerified: userWithoutPassword.aadharVerified,
+        licenseVerified: userWithoutPassword.licenseVerified,
         userType: userWithoutPassword.userType,
         vehicleType: userWithoutPassword.vehicleType,
         seats: userWithoutPassword.seats,

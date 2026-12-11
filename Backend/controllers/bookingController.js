@@ -1,6 +1,9 @@
 const Booking = require("../models/Booking");
 const Ride = require("../models/Ride");
 const { createNotification } = require("./notificationController");
+const { isValidObjectId } = require("../utils/validators");
+
+const RIDE_FIELDS = "from to date time price vehicleType availableSeats status";
 
 // @desc    Request a booking (rider → driver)
 // @route   POST /api/bookings
@@ -9,13 +12,23 @@ const requestBooking = async (req, res) => {
   const { rideId } = req.body;
 
   try {
+    if (!isValidObjectId(rideId)) {
+      return res.status(404).json({ message: "Ride not found" });
+    }
+
     const ride = await Ride.findById(rideId).populate("driver", "name");
-    if (!ride) {
+    if (!ride || !ride.driver) {
       return res.status(404).json({ message: "Ride not found" });
     }
 
     if (ride.driver._id.toString() === req.user._id.toString()) {
       return res.status(400).json({ message: "You can't book your own ride" });
+    }
+
+    if (ride.status === "cancelled" || ride.status === "completed") {
+      return res
+        .status(400)
+        .json({ message: "This ride is no longer accepting requests" });
     }
 
     if (ride.availableSeats <= 0) {
@@ -52,7 +65,7 @@ const requestBooking = async (req, res) => {
 
     const populated = await Booking.findById(booking._id)
       .populate("rider", "name mobile email")
-      .populate("ride", "from to date time");
+      .populate("ride", RIDE_FIELDS);
 
     res.status(201).json(populated);
   } catch (error) {
@@ -70,7 +83,7 @@ const requestBooking = async (req, res) => {
 const confirmBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
-      .populate("ride", "from to date time availableSeats")
+      .populate("ride", RIDE_FIELDS)
       .populate("rider", "name");
 
     if (!booking) {
@@ -85,22 +98,35 @@ const confirmBooking = async (req, res) => {
       return res.status(400).json({ message: `Booking is already ${booking.status}` });
     }
 
-    // Reduce available seats
-    await Ride.findByIdAndUpdate(booking.ride._id, {
-      $inc: { availableSeats: -1 },
-    });
+    if (!booking.ride) {
+      return res.status(400).json({ message: "This ride no longer exists" });
+    }
+
+    // Take a seat only if one is still free (guards against overbooking)
+    const ride = await Ride.findOneAndUpdate(
+      { _id: booking.ride._id, availableSeats: { $gt: 0 } },
+      { $inc: { availableSeats: -1 } },
+      { new: true }
+    );
+    if (!ride) {
+      return res
+        .status(400)
+        .json({ message: "No seats left on this ride to confirm" });
+    }
 
     booking.status = "confirmed";
     await booking.save();
 
     // Notify rider
-    await createNotification({
-      userId: booking.rider._id,
-      type: "booking_confirmed",
-      title: "Booking Confirmed! 🎉",
-      message: `Your ride request from ${booking.ride.from} to ${booking.ride.to} has been confirmed. You can now chat with the driver!`,
-      rideId: booking.ride._id,
-    });
+    if (booking.rider) {
+      await createNotification({
+        userId: booking.rider._id,
+        type: "booking_confirmed",
+        title: "Booking Confirmed! 🎉",
+        message: `Your ride request from ${booking.ride.from} to ${booking.ride.to} has been confirmed. You can now chat with the driver!`,
+        rideId: booking.ride._id,
+      });
+    }
 
     res.json(booking);
   } catch (error) {
@@ -115,7 +141,7 @@ const confirmBooking = async (req, res) => {
 const cancelBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
-      .populate("ride", "from to date time")
+      .populate("ride", RIDE_FIELDS)
       .populate("rider", "name")
       .populate("driver", "name");
 
@@ -123,8 +149,9 @@ const cancelBooking = async (req, res) => {
       return res.status(404).json({ message: "Booking not found" });
     }
 
-    const isDriver = booking.driver._id.toString() === req.user._id.toString();
-    const isRider = booking.rider._id.toString() === req.user._id.toString();
+    const userId = req.user._id.toString();
+    const isDriver = booking.driver?._id.toString() === userId;
+    const isRider = booking.rider?._id.toString() === userId;
 
     if (!isDriver && !isRider) {
       return res.status(403).json({ message: "Not authorized" });
@@ -135,7 +162,7 @@ const cancelBooking = async (req, res) => {
     }
 
     // If was confirmed, restore seat
-    if (booking.status === "confirmed") {
+    if (booking.status === "confirmed" && booking.ride) {
       await Ride.findByIdAndUpdate(booking.ride._id, {
         $inc: { availableSeats: 1 },
       });
@@ -144,22 +171,26 @@ const cancelBooking = async (req, res) => {
     booking.status = "cancelled";
     await booking.save();
 
+    const route = booking.ride
+      ? `from ${booking.ride.from} to ${booking.ride.to}`
+      : "you were part of";
+
     // Notify the other party
-    if (isDriver) {
+    if (isDriver && booking.rider) {
       await createNotification({
         userId: booking.rider._id,
         type: "booking_cancelled",
         title: "Booking Declined",
-        message: `Sorry, ${booking.driver.name} has declined your ride request from ${booking.ride.from} to ${booking.ride.to}. Don't worry — there are other rides available!`,
-        rideId: booking.ride._id,
+        message: `Sorry, ${booking.driver.name} has declined your ride request ${route}. Don't worry — there are other rides available!`,
+        rideId: booking.ride?._id,
       });
-    } else {
+    } else if (isRider && booking.driver) {
       await createNotification({
         userId: booking.driver._id,
         type: "booking_cancelled",
         title: "Booking Cancelled",
-        message: `${booking.rider.name} has cancelled their booking for the ride from ${booking.ride.from} to ${booking.ride.to}.`,
-        rideId: booking.ride._id,
+        message: `${booking.rider.name} has cancelled their booking for the ride ${route}.`,
+        rideId: booking.ride?._id,
       });
     }
 
@@ -176,8 +207,8 @@ const cancelBooking = async (req, res) => {
 const getDriverBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ driver: req.user._id })
-      .populate("rider", "name mobile email")
-      .populate("ride", "from to date time price")
+      .populate("rider", "name mobile email rating aadharVerified")
+      .populate("ride", RIDE_FIELDS)
       .sort({ createdAt: -1 });
     res.json(bookings);
   } catch (error) {
@@ -192,8 +223,11 @@ const getDriverBookings = async (req, res) => {
 const getRiderBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ rider: req.user._id })
-      .populate("driver", "name mobile email")
-      .populate("ride", "from to date time price")
+      .populate(
+        "driver",
+        "name mobile email rating vehicleType aadharVerified licenseVerified"
+      )
+      .populate("ride", RIDE_FIELDS)
       .sort({ createdAt: -1 });
     res.json(bookings);
   } catch (error) {
@@ -207,6 +241,9 @@ const getRiderBookings = async (req, res) => {
 // @access  Private
 const getBookingStatus = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.rideId)) {
+      return res.json({ booking: null });
+    }
     const booking = await Booking.findOne({
       rider: req.user._id,
       ride: req.params.rideId,

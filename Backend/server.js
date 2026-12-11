@@ -10,12 +10,12 @@ const { initSocket } = require("./socket"); // 3. Import our new socket logic fi
 
 const app = express();
 
-// Allowed frontend origins
+// Allowed frontend origins (CLIENT_URL may hold several, comma separated)
 const allowedOrigins = [
   "http://localhost:5173",
   "https://ridebridge-v2.web.app",
   "https://ridebridge-v2.firebaseapp.com",
-  process.env.CLIENT_URL,
+  ...(process.env.CLIENT_URL || "").split(",").map((url) => url.trim()),
 ].filter(Boolean);
 
 // --- NEW: Create HTTP server and wrap the Express app ---
@@ -56,6 +56,24 @@ app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/bookings", require("./routes/bookings"));
 app.use("/api/admin", require("./routes/admin"));
+
+// Unknown API routes
+app.use("/api", (req, res) => {
+  res.status(404).json({ message: "Route not found" });
+});
+
+// Central error handler (malformed JSON, blocked origins, uncaught errors)
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.message === "Not allowed by CORS") {
+    return res.status(403).json({ message: "Origin not allowed" });
+  }
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON in request body" });
+  }
+  console.error("Unhandled error:", err);
+  res.status(err.status || 500).json({ message: "Server error" });
+});
 
 // --- NEW: Run the socket server logic ---
 initSocket(io);

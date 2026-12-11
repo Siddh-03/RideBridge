@@ -1,54 +1,8 @@
 // ridebridge-backend/controllers/authController.js
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
-const bcrypt = require("bcryptjs");
+const { validateAadhar, validateLicense } = require("../utils/validators");
 require("dotenv").config();
-
-// ========== Aadhaar Verhoeff Checksum Validation ==========
-// The Verhoeff algorithm is used by UIDAI for Aadhaar number validation
-const verhoeffD = [
-  [0,1,2,3,4,5,6,7,8,9],
-  [1,2,3,4,0,6,7,8,9,5],
-  [2,3,4,0,1,7,8,9,5,6],
-  [3,4,0,1,2,8,9,5,6,7],
-  [4,0,1,2,3,9,5,6,7,8],
-  [5,9,8,7,6,0,4,3,2,1],
-  [6,5,9,8,7,1,0,4,3,2],
-  [7,6,5,9,8,2,1,0,4,3],
-  [8,7,6,5,9,3,2,1,0,4],
-  [9,8,7,6,5,4,3,2,1,0],
-];
-const verhoeffP = [
-  [0,1,2,3,4,5,6,7,8,9],
-  [1,5,7,6,2,8,3,0,9,4],
-  [5,8,0,3,7,9,6,1,4,2],
-  [8,9,1,6,0,4,3,5,2,7],
-  [9,4,5,3,1,2,6,8,7,0],
-  [4,2,8,6,5,7,3,9,0,1],
-  [2,7,9,3,8,0,6,4,1,5],
-  [7,0,4,6,9,1,3,2,5,8],
-];
-const verhoeffInv = [0,4,3,2,1,5,6,7,8,9];
-
-function validateAadhar(aadhar) {
-  const num = aadhar.replace(/\s/g, "");
-  if (!/^\d{12}$/.test(num)) return false;
-  // Verhoeff checksum
-  let c = 0;
-  const digits = num.split("").map(Number).reverse();
-  for (let i = 0; i < digits.length; i++) {
-    c = verhoeffD[c][verhoeffP[i % 8][digits[i]]];
-  }
-  return c === 0;
-}
-
-// ========== Driving License Format Validation ==========
-function validateLicense(license) {
-  const dl = license.replace(/[\s-]/g, "").toUpperCase();
-  // Indian DL format: 2 state letters + 2 RTO digits + 4 year digits + 7 serial digits = 15 chars
-  // Or some states use 13 chars. Accept both.
-  return /^[A-Z]{2}\d{13}$/.test(dl) || /^[A-Z]{2}\d{2}\s?\d{4}\s?\d{7}$/.test(dl);
-}
 
 // Generate JWT
 const generateToken = (id) => {
@@ -78,6 +32,20 @@ const registerUser = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Please provide name, mobile, email, and password" });
+    }
+
+    // Accounts can only self-register as rider or driver
+    const role = userType === "driver" ? "driver" : "rider";
+
+    if (!/^[6-9]\d{9}$/.test(String(mobile))) {
+      return res
+        .status(400)
+        .json({ message: "Please enter a valid 10-digit mobile number" });
+    }
+    if (String(password).length < 6) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
     }
 
     const userExistsByEmail = await User.findOne({ email });
@@ -120,9 +88,9 @@ const registerUser = async (req, res) => {
       license,
       aadharVerified,
       licenseVerified,
-      userType,
-      vehicleType,
-      seats,
+      userType: role,
+      vehicleType: vehicleType ? String(vehicleType).toLowerCase() : undefined,
+      seats: seats === "" || seats === null ? undefined : seats,
     };
 
     const user = await User.create(userData);
@@ -145,6 +113,10 @@ const registerUser = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Email or Mobile number already in use." });
+    }
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((val) => val.message);
+      return res.status(400).json({ message: messages.join(", ") });
     }
     res.status(500).json({ message: "Server error during registration" });
   }

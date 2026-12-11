@@ -1,5 +1,8 @@
 const Review = require("../models/Review");
 const User = require("../models/User");
+const Ride = require("../models/Ride");
+const Booking = require("../models/Booking");
+const { isValidObjectId } = require("../utils/validators");
 
 // @desc    Create a review (post-ride)
 // @route   POST /api/reviews
@@ -14,8 +17,46 @@ const createReview = async (req, res) => {
         .json({ message: "revieweeId, rideId, and rating are required" });
     }
 
-    if (revieweeId === req.user._id.toString()) {
+    if (!isValidObjectId(revieweeId) || !isValidObjectId(rideId)) {
+      return res.status(400).json({ message: "Invalid ride or user" });
+    }
+
+    const ratingNumber = Number(rating);
+    if (!Number.isInteger(ratingNumber) || ratingNumber < 1 || ratingNumber > 5) {
+      return res
+        .status(400)
+        .json({ message: "Rating must be a whole number from 1 to 5" });
+    }
+
+    const reviewerId = req.user._id.toString();
+    if (revieweeId === reviewerId) {
       return res.status(400).json({ message: "You cannot review yourself" });
+    }
+
+    // Reviews are only allowed between people who actually shared the ride
+    const ride = await Ride.findById(rideId).select("driver bookings");
+    if (!ride) {
+      return res.status(404).json({ message: "Ride not found" });
+    }
+    const driverId = ride.driver.toString();
+    const wasPassenger = async (userId) =>
+      ride.bookings.some(
+        (b) => b.userId.toString() === userId && b.status !== "cancelled"
+      ) ||
+      Boolean(
+        await Booking.exists({
+          ride: rideId,
+          rider: userId,
+          status: { $in: ["confirmed", "completed"] },
+        })
+      );
+
+    const riderId = reviewerId === driverId ? revieweeId : reviewerId;
+    const otherIsDriver = reviewerId === driverId || revieweeId === driverId;
+    if (!otherIsDriver || !(await wasPassenger(riderId))) {
+      return res
+        .status(403)
+        .json({ message: "You can only review people you shared this ride with" });
     }
 
     // Check for duplicate review
@@ -34,7 +75,7 @@ const createReview = async (req, res) => {
       reviewer: req.user._id,
       reviewee: revieweeId,
       ride: rideId,
-      rating,
+      rating: ratingNumber,
       comment,
     });
 
@@ -59,6 +100,10 @@ const createReview = async (req, res) => {
         .status(400)
         .json({ message: "You have already reviewed this ride" });
     }
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((val) => val.message);
+      return res.status(400).json({ message: messages.join(", ") });
+    }
     res.status(500).json({ message: "Server error creating review" });
   }
 };
@@ -68,6 +113,10 @@ const createReview = async (req, res) => {
 // @access  Public
 const getReviewsForUser = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.userId)) {
+      return res.json({ reviews: [], averageRating: 0, reviewCount: 0 });
+    }
+
     const reviews = await Review.find({ reviewee: req.params.userId })
       .populate("reviewer", "name")
       .sort({ createdAt: -1 })
