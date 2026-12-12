@@ -1,18 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: ["class"],
-  content: [
-    "./pages/**/*.{js,jsx}",
-    "./components/**/*.{js,jsx}",
-    "./app/**/*.{js,jsx}",
-    "./src/**/*.{js,jsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "1.25rem",
       screens: {
-        "2xl": "1400px",
+        "2xl": "1200px",
       },
     },
     extend: {
@@ -20,10 +14,38 @@ module.exports = {
         cut: "872px",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        display: ["Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"],
+        sans: ["Figtree Variable", "Figtree", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
       },
       colors: {
+        // Named palette. Everything in the app is built from these.
+        ink: "#15201C",
+        soft: "#5B6660",
+        faint: "#869089",
+        line: "#DFE4E1",
+        surface: "#F4F6F5",
+        brand: {
+          DEFAULT: "#0F6B4F",
+          hover: "#0B5640",
+          tint: "#E6F1EC",
+        },
+        // Auto-rickshaw yellow: prices and seats left only, always with ink text.
+        sun: {
+          DEFAULT: "#FFC83D",
+          tint: "#FFF4D4",
+        },
+        danger: {
+          DEFAULT: "#C4321F",
+          hover: "#A32818",
+          tint: "#FBECE9",
+        },
+        // Amber for anything still waiting on someone.
+        warn: {
+          DEFAULT: "#8A5300",
+          tint: "#FCF0D9",
+          line: "#E8CC92",
+        },
+
+        // Tokens the shared ui/ components expect.
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -59,23 +81,14 @@ module.exports = {
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        // 6px on controls, 10px on the few real cards.
+        sm: "4px",
+        md: "6px",
+        lg: "10px",
       },
-      keyframes: {
-        "accordion-down": {
-          from: { height: 0 },
-          to: { height: "var(--radix-accordion-content-height)" },
-        },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: 0 },
-        },
-      },
-      animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+      boxShadow: {
+        // Only for things that float above the page: menus, dialogs, toasts.
+        float: "0 8px 28px rgba(21, 32, 28, 0.14), 0 1px 3px rgba(21, 32, 28, 0.08)",
       },
     },
   },

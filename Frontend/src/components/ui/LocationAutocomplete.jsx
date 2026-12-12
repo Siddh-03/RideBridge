@@ -12,7 +12,7 @@ const LocationAutocomplete = ({
   onChange,
   placeholder = "Enter location...",
   icon,
-  iconColor = "text-cyan-400",
+  iconColor = "text-soft",
   className = "",
   id,
   name,
@@ -114,7 +114,8 @@ const LocationAutocomplete = ({
       });
       setSuggestions(results);
       setActiveIndex(-1);
-      setShowDropdown(results.length > 0);
+      // A slow answer must not reopen the list after the field has lost focus
+      setShowDropdown(results.length > 0 && document.activeElement === inputRef.current);
     } catch (error) {
       // Suggestions are a convenience; typing a place by hand still works
       if (requestId === requestRef.current) setSuggestions([]);
@@ -175,7 +176,7 @@ const LocationAutocomplete = ({
             width: dropdownPos.width,
             zIndex: 9999,
           }}
-          className="overflow-hidden rounded-xl border border-white/10 bg-[#0f1729] shadow-2xl shadow-black/50"
+          className="overflow-hidden rounded-md border border-line bg-white shadow-float"
         >
           {suggestions.map((suggestion, idx) => (
             <li
@@ -188,15 +189,15 @@ const LocationAutocomplete = ({
                 handleSelect(suggestion);
               }}
               onMouseEnter={() => setActiveIndex(idx)}
-              className={`flex w-full cursor-pointer items-center gap-3 border-b border-white/5 px-4 py-3 text-left transition-colors last:border-0 ${
-                idx === activeIndex ? "bg-white/[0.08]" : ""
+              className={`flex w-full cursor-pointer items-center gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 ${
+                idx === activeIndex ? "bg-surface" : ""
               }`}
             >
-              <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+              <MapPin className="h-4 w-4 flex-shrink-0 text-soft" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="truncate text-sm text-white">{suggestion.name}</p>
+                <p className="truncate text-sm font-medium text-ink">{suggestion.name}</p>
                 {(suggestion.city || suggestion.state) && (
-                  <p className="truncate text-xs text-slate-400">
+                  <p className="truncate text-xs text-soft">
                     {[suggestion.city, suggestion.state].filter(Boolean).join(", ")}
                   </p>
                 )}
@@ -244,7 +245,7 @@ const LocationAutocomplete = ({
 
       {isLoading && (
         <Loader2
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-soft"
           aria-hidden="true"
         />
       )}

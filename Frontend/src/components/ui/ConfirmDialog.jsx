@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
-// Replaces window.confirm with an accessible, on-brand dialog
+// Replaces window.confirm with an accessible dialog
 const ConfirmDialog = ({
   open,
   onOpenChange,
@@ -23,16 +23,12 @@ const ConfirmDialog = ({
   onConfirm,
 }) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl border-white/10 bg-[#0f1729] text-white">
+    <DialogContent className="max-w-md">
       <DialogHeader>
-        <DialogTitle className="text-left text-lg text-white">{title}</DialogTitle>
-        {description && (
-          <DialogDescription className="text-left text-sm leading-relaxed text-slate-400">
-            {description}
-          </DialogDescription>
-        )}
+        <DialogTitle>{title}</DialogTitle>
+        {description && <DialogDescription>{description}</DialogDescription>}
       </DialogHeader>
-      <DialogFooter className="gap-2 sm:space-x-0">
+      <DialogFooter>
         <Button type="button" variant="quiet" onClick={() => onOpenChange(false)} disabled={loading}>
           {cancelLabel}
         </Button>

@@ -1,32 +1,24 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-// Friendly placeholder for empty lists and failed requests
+// Plain note for empty lists and failed requests. The icon is only shown for
+// errors, where it helps the message stand out from an ordinary empty list.
 const EmptyState = ({ icon: Icon, title, description, action, tone = "default", className }) => (
   <div
     className={cn(
-      "glass-card flex flex-col items-center px-6 py-12 text-center",
-      tone === "error" && "border-red-400/25",
+      "rounded-lg border px-5 py-6",
+      tone === "error" ? "border-danger/40 bg-danger-tint" : "border-line bg-surface",
       className
     )}
   >
-    {Icon && (
-      <div
-        className={cn(
-          "mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border",
-          tone === "error"
-            ? "border-red-400/25 bg-red-400/10 text-red-300"
-            : "border-cyan-400/20 bg-cyan-400/10 text-cyan-300"
-        )}
-      >
-        <Icon className="h-6 w-6" aria-hidden="true" />
-      </div>
-    )}
-    <h3 className="text-lg font-semibold text-white">{title}</h3>
+    <h3 className="flex items-center gap-2 text-base font-bold text-ink">
+      {Icon && tone === "error" && <Icon className="h-[18px] w-[18px] text-danger" aria-hidden="true" />}
+      {title}
+    </h3>
     {description && (
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-400">{description}</p>
+      <p className="mt-1 max-w-xl text-sm leading-relaxed text-soft">{description}</p>
     )}
-    {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
+    {action && <div className="mt-4 flex flex-wrap gap-3">{action}</div>}
   </div>
 );
 

@@ -3,33 +3,29 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 import React from 'react';
 
+const filled = 'bg-brand text-white hover:bg-brand-hover';
+const outlined = 'border border-[#c3cbc6] bg-white text-ink hover:border-ink';
+
 const buttonVariants = cva(
-	'inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:pointer-events-none disabled:opacity-50',
+	'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50',
 	{
 		variants: {
 			variant: {
-				default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-				destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-				outline:
-          'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-				secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-				ghost: 'hover:bg-accent hover:text-accent-foreground',
-				link: 'text-primary underline-offset-4 hover:underline',
-				brand:
-          'bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 shadow-sm shadow-cyan-500/10',
-				soft:
-          'bg-cyan-400/10 text-cyan-300 border border-cyan-400/25 hover:bg-cyan-400/20',
-				quiet:
-          'bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10 hover:text-white',
-				danger:
-          'bg-red-500/10 text-red-300 border border-red-500/25 hover:bg-red-500/20',
+				default: filled,
+				brand: filled,
+				destructive: 'bg-danger text-white hover:bg-danger-hover',
+				outline: outlined,
+				quiet: outlined,
+				secondary: 'bg-surface text-ink hover:bg-line',
+				ghost: 'text-ink hover:bg-surface',
+				link: 'text-brand underline underline-offset-4 hover:text-brand-hover',
+				soft: 'border border-brand bg-white text-brand hover:bg-brand-tint',
+				danger: 'border border-danger/50 bg-white text-danger hover:bg-danger-tint',
 			},
 			size: {
-				default: 'h-10 px-4 py-2',
-				sm: 'h-9 rounded-md px-3',
-				lg: 'h-11 rounded-md px-8',
+				default: 'h-11 px-4',
+				sm: 'h-9 px-3',
+				lg: 'h-12 px-6 text-base',
 				icon: 'h-10 w-10',
 			},
 		},

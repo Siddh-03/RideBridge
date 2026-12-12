@@ -30,7 +30,7 @@ const UserAvatar = ({ user, name, size = "md", className }) => {
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-cyan-400/30 bg-cyan-400/15 font-semibold text-cyan-300",
+        "inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#dfe9e4] font-bold text-ink",
         sizes[size] || sizes.md,
         className
       )}
