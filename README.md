@@ -69,7 +69,7 @@ with a confirmed seat on the same ride.
 
 | Layer    | Tools                                                                     |
 | -------- | ------------------------------------------------------------------------- |
-| Frontend | React 18, Vite 4, Tailwind CSS, Radix UI, Framer Motion, Recharts         |
+| Frontend | React 18, Vite 4, Tailwind CSS, Radix UI, Recharts                        |
 | Backend  | Node.js, Express 5, Mongoose 8, Socket.IO, JSON Web Tokens                |
 | Services | MongoDB, Firebase (phone auth, Realtime Database, Hosting), Photon (OSM) for place suggestions |
 
