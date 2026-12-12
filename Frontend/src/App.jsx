@@ -26,7 +26,7 @@ const FareEstimatePage = lazy(() => import("@/pages/FareEstimatePage"));
 
 const PageLoader = () => (
   <div className="flex min-h-[60vh] items-center justify-center" role="status">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
     <span className="sr-only">Loading…</span>
   </div>
 );
@@ -53,7 +53,7 @@ function AppContent() {
   const { isChatOpen, activeChat, closeChat } = useChat();
 
   return (
-    <div className="wave-pattern flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col">
       <a href="#main" className="skip-link">
         Skip to content
       </a>

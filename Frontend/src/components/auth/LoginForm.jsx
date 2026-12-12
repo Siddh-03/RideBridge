@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Phone, Lock, ArrowRight } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Helmet } from "react-helmet";
 import PasswordInput from "@/components/auth/PasswordInput";
 import OtpForm from "@/components/auth/OtpForm";
@@ -73,10 +73,6 @@ const LoginForm = () => {
     setError("");
   };
 
-  const tabClass = (mode) =>
-    `flex min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors ${
-      loginMode === mode ? "bg-cyan-400 text-slate-950" : "text-slate-300 hover:text-white"
-    }`;
 
   return (
     <>
@@ -84,27 +80,26 @@ const LoginForm = () => {
         <title>Log in - RideBridge</title>
       </Helmet>
       <AuthLayout
-        title="Welcome back"
-        subtitle="Log in to manage your rides and bookings"
+        title="Log in"
+        subtitle="Manage your rides, requests and bookings."
         footer={
           <>
             New to RideBridge?{" "}
-            <Link to="/signup" className="font-medium text-cyan-300 hover:text-cyan-200">
+            <Link to="/signup" className="text-link">
               Create an account
             </Link>
           </>
         }
       >
         {/* Sign-in method */}
-        <div className="mb-6 flex rounded-xl bg-white/5 p-1" role="tablist" aria-label="Sign-in method">
+        <div className="tabbar mb-5" role="tablist" aria-label="Sign-in method">
           <button
             type="button"
             role="tab"
             aria-selected={loginMode === "password"}
             onClick={() => switchMode("password")}
-            className={tabClass("password")}
+            className="tab"
           >
-            <Lock className="h-4 w-4" aria-hidden="true" />
             Password
           </button>
           <button
@@ -112,15 +107,14 @@ const LoginForm = () => {
             role="tab"
             aria-selected={loginMode === "otp"}
             onClick={() => switchMode("otp")}
-            className={tabClass("otp")}
+            className="tab"
           >
-            <Phone className="h-4 w-4" aria-hidden="true" />
             Mobile OTP
           </button>
         </div>
 
         {error && (
-          <p className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-200" role="alert">
+          <p className="mb-4 rounded-md bg-danger-tint px-3 py-2 text-[15px] font-medium text-danger-hover" role="alert">
             {error}
           </p>
         )}
@@ -151,7 +145,7 @@ const LoginForm = () => {
               <PasswordInput value={formData.password} onChange={handleChange} />
             </div>
 
-            <Button type="submit" variant="brand" disabled={isLoading} className="h-12 w-full text-base">
+            <Button type="submit" variant="brand" disabled={isLoading} className="w-full text-base">
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               {isLoading ? "Logging in…" : "Log in"}
             </Button>
@@ -166,7 +160,7 @@ const LoginForm = () => {
                 Mobile number
               </label>
               <div className="flex gap-2">
-                <span className="flex items-center rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-slate-300">
+                <span className="tnum flex items-center rounded-md border border-[#c3cbc6] bg-surface px-3 text-[15px] text-soft">
                   +91
                 </span>
                 <input
@@ -190,11 +184,10 @@ const LoginForm = () => {
               type="submit"
               variant="brand"
               disabled={isLoading || phoneNumber.length < 10}
-              className="h-12 w-full text-base"
+              className="w-full text-base"
             >
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               {isLoading ? "Sending…" : "Send code"}
-              {!isLoading && <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />}
             </Button>
           </form>
         )}

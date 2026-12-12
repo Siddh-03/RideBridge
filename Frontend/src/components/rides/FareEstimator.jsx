@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Calculator, Clock, IndianRupee, Loader2, Route } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 import { formatDuration, geocode, roadDistanceKm } from "@/lib/geo";
@@ -93,10 +93,10 @@ const FareEstimator = ({
   }, [vehicleType, seats]);
 
   return (
-    <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.05] p-4">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         {(needsManual || estimate) && (
-          <div className="sm:w-40">
+          <div className="sm:w-36">
             <label htmlFor={`${idPrefix}-distance`} className="field-label">
               Distance (km)
             </label>
@@ -108,17 +108,13 @@ const FareEstimator = ({
               step="0.1"
               value={distance}
               onChange={(e) => setDistance(e.target.value)}
-              className="input-field"
+              className="input-field tnum"
               placeholder="e.g. 30"
             />
           </div>
         )}
-        <Button type="button" variant="soft" className="h-[46px]" onClick={handleEstimate} disabled={loading}>
-          {loading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Calculator className="mr-2 h-4 w-4" aria-hidden="true" />
-          )}
+        <Button type="button" variant="soft" onClick={handleEstimate} disabled={loading}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
           {estimate ? "Recalculate" : autoLabel}
         </Button>
       </div>
@@ -130,21 +126,24 @@ const FareEstimator = ({
       )}
 
       {estimate && (
-        <div className="mt-4" aria-live="polite">
+        <div className="mt-4 border-t border-line pt-4" aria-live="polite">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-300">Suggested price per seat</p>
-              <p className="font-display text-3xl font-extrabold text-white">
-                {formatINR(estimate.suggestedPerSeat)}
+              <p className="text-sm text-soft">Suggested price per seat</p>
+              <p className="mt-1">
+                <span className="tnum inline-block rounded-sm bg-sun px-2 text-3xl font-bold leading-tight text-ink">
+                  {formatINR(estimate.suggestedPerSeat)}
+                </span>
               </p>
-              <p className="text-xs text-slate-400">
-                Fair range {formatINR(estimate.range.low)} – {formatINR(estimate.range.high)}
+              <p className="tnum mt-1.5 text-sm text-soft">
+                Fair range {formatINR(estimate.range.low)} to {formatINR(estimate.range.high)}
               </p>
             </div>
             {onUse && (
               <Button
                 type="button"
                 variant="brand"
+                size="sm"
                 className="h-10"
                 onClick={() => onUse(estimate.suggestedPerSeat, estimate.distanceKm)}
               >
@@ -152,19 +151,11 @@ const FareEstimator = ({
               </Button>
             )}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            <li className="badge">
-              <Route className="h-3 w-3" aria-hidden="true" />≈ {estimate.distanceKm} km
-            </li>
-            <li className="badge">
-              <Clock className="h-3 w-3" aria-hidden="true" />≈ {formatDuration(estimate.durationMinutes)}
-            </li>
-            <li className="badge">
-              <IndianRupee className="h-3 w-3" aria-hidden="true" />
-              Trip cost ≈ {formatINR(estimate.tripCost)}
-            </li>
-          </ul>
-          <p className="mt-3 text-xs leading-relaxed text-slate-400">
+          <p className="tnum mt-3 text-sm text-ink">
+            About {estimate.distanceKm} km, about {formatDuration(estimate.durationMinutes)}. Whole trip costs
+            about {formatINR(estimate.tripCost)}.
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-soft">
             Based on about ₹{estimate.costPerKm} per km for a {estimate.vehicleType === "suv" ? "SUV" : estimate.vehicleType},
             shared between you and {estimate.seats} {estimate.seats === 1 ? "passenger" : "passengers"}.
             Distance is an estimate; tolls and parking are not included.

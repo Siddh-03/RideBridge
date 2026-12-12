@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
-import { Loader2, Car, User, ChevronRight, ChevronLeft, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Loader2, ChevronRight, ChevronLeft, ShieldCheck, ShieldAlert } from "lucide-react";
 import PasswordInput from "@/components/auth/PasswordInput";
 import AuthLayout from "@/components/auth/AuthLayout";
 import { validateMobile } from "@/lib/validators";
@@ -155,7 +155,7 @@ const SignupForm = () => {
         footer={
           <>
             Already have an account?{" "}
-            <Link to="/login" className="font-medium text-cyan-300 hover:text-cyan-200">
+            <Link to="/login" className="text-link">
               Log in
             </Link>
           </>
@@ -163,29 +163,19 @@ const SignupForm = () => {
       >
         {/* Progress */}
         {step > 1 && (
-          <div className="mb-6">
-            <p className="mb-2 text-xs font-medium text-slate-400">
-              Step {step} of {totalSteps} · Signing up as a{" "}
-              <span className="capitalize text-cyan-300">{formData.userType}</span>
-            </p>
-            <div
-              className="flex gap-1.5"
-              role="progressbar"
-              aria-valuemin={1}
-              aria-valuemax={totalSteps}
-              aria-valuenow={step}
-              aria-label="Sign-up progress"
-            >
-              {Array.from({ length: totalSteps }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-1.5 flex-1 rounded-full transition-colors ${
-                    i < step ? "bg-cyan-400" : "bg-white/10"
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
+          <p
+            className="tnum mb-5 border-b border-line pb-3 text-sm text-soft"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={totalSteps}
+            aria-valuenow={step}
+            aria-label="Sign-up progress"
+          >
+            <span className="font-semibold text-ink">
+              Step {step} of {totalSteps}
+            </span>
+            , signing up as a {formData.userType}
+          </p>
         )}
 
         {/* Step 1: Role selection */}
@@ -194,31 +184,25 @@ const SignupForm = () => {
             <button
               type="button"
               onClick={() => selectRole("rider")}
-              className="group flex w-full items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-left transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/5"
+              className="flex w-full items-center gap-4 rounded-lg border border-[#c3cbc6] bg-white px-4 py-4 text-left hover:border-ink"
             >
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
-                <User className="h-6 w-6" aria-hidden="true" />
-              </span>
               <span className="flex-1">
-                <span className="block font-semibold text-white">I'm a rider</span>
-                <span className="block text-sm text-slate-400">I want to find shared rides on my route</span>
+                <span className="block text-base font-bold text-ink">I'm a rider</span>
+                <span className="block text-[15px] text-soft">I want to find shared rides on my route</span>
               </span>
-              <ChevronRight className="h-5 w-5 text-slate-400 transition-colors group-hover:text-cyan-300" aria-hidden="true" />
+              <ChevronRight className="h-5 w-5 text-soft" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => selectRole("driver")}
-              className="group flex w-full items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-left transition-colors hover:border-amber-400/40 hover:bg-amber-400/5"
+              className="flex w-full items-center gap-4 rounded-lg border border-[#c3cbc6] bg-white px-4 py-4 text-left hover:border-ink"
             >
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-amber-300">
-                <Car className="h-6 w-6" aria-hidden="true" />
-              </span>
               <span className="flex-1">
-                <span className="block font-semibold text-white">I'm a driver</span>
-                <span className="block text-sm text-slate-400">I have empty seats and want to share rides</span>
+                <span className="block text-base font-bold text-ink">I'm a driver</span>
+                <span className="block text-[15px] text-soft">I have empty seats and want to share rides</span>
               </span>
-              <ChevronRight className="h-5 w-5 text-slate-400 transition-colors group-hover:text-amber-300" aria-hidden="true" />
+              <ChevronRight className="h-5 w-5 text-soft" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -259,7 +243,7 @@ const SignupForm = () => {
             <div>
               <label htmlFor="signup-mobile" className="field-label">Mobile number</label>
               <div className="flex gap-2">
-                <span className="flex items-center rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-slate-300">
+                <span className="tnum flex items-center rounded-md border border-[#c3cbc6] bg-surface px-3 text-[15px] text-soft">
                   +91
                 </span>
                 <input
@@ -279,7 +263,7 @@ const SignupForm = () => {
             </div>
             <div>
               <label htmlFor="signup-aadhar" className="field-label">
-                Aadhaar number <span className="text-slate-400">(optional)</span>
+                Aadhaar number <span className="text-soft">(optional)</span>
               </label>
               <div className="relative">
                 <input
@@ -297,18 +281,18 @@ const SignupForm = () => {
                 {formData.aadhar.length === 12 && (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {aadhaarOk ? (
-                      <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
                     ) : (
-                      <ShieldAlert className="h-4 w-4 text-red-400" aria-hidden="true" />
+                      <ShieldAlert className="h-4 w-4 text-danger" aria-hidden="true" />
                     )}
                   </span>
                 )}
               </div>
               {fieldError("aadhar") ||
                 (aadhaarOk ? (
-                  <p className="field-hint !text-emerald-300">Looks valid — your profile will show a verified badge.</p>
+                  <p className="field-hint !text-brand">Looks valid. Your profile will show Verified.</p>
                 ) : (
-                  <p className="field-hint">Adding it earns a verified badge, which helps others trust you.</p>
+                  <p className="field-hint">Adding it shows Verified on your profile, which helps others trust you.</p>
                 ))}
             </div>
             <div>
@@ -325,11 +309,11 @@ const SignupForm = () => {
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="quiet" onClick={() => setStep(1)} className="h-12" disabled={isLoading}>
+              <Button type="button" variant="quiet" onClick={() => setStep(1)} disabled={isLoading}>
                 <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
                 Back
               </Button>
-              <Button type="submit" variant="brand" disabled={isLoading} className="h-12 flex-1 text-base">
+              <Button type="submit" variant="brand" disabled={isLoading} className="flex-1 text-base">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isDriver ? "Next: vehicle details" : isLoading ? "Creating account…" : "Create account"}
               </Button>
@@ -342,7 +326,7 @@ const SignupForm = () => {
           <form onSubmit={handleVehicleSubmit} className="space-y-4" noValidate>
             <div>
               <label htmlFor="signup-license" className="field-label">
-                Driving licence number <span className="text-slate-400">(optional)</span>
+                Driving licence number <span className="text-soft">(optional)</span>
               </label>
               <div className="relative">
                 <input
@@ -359,15 +343,15 @@ const SignupForm = () => {
                 {formData.license.length > 3 && (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {licenceOk ? (
-                      <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
                     ) : (
-                      <ShieldAlert className="h-4 w-4 text-red-400" aria-hidden="true" />
+                      <ShieldAlert className="h-4 w-4 text-danger" aria-hidden="true" />
                     )}
                   </span>
                 )}
               </div>
               {fieldError("license") || (
-                <p className="field-hint">2 letters followed by 13 digits. A valid number adds a verified badge.</p>
+                <p className="field-hint">2 letters followed by 13 digits. A valid number shows Verified on your profile.</p>
               )}
             </div>
             <div>
@@ -406,11 +390,11 @@ const SignupForm = () => {
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="quiet" onClick={() => setStep(2)} className="h-12" disabled={isLoading}>
+              <Button type="button" variant="quiet" onClick={() => setStep(2)} disabled={isLoading}>
                 <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
                 Back
               </Button>
-              <Button type="submit" variant="brand" disabled={isLoading} className="h-12 flex-1 text-base">
+              <Button type="submit" variant="brand" disabled={isLoading} className="flex-1 text-base">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isLoading ? "Creating account…" : "Create account"}
               </Button>

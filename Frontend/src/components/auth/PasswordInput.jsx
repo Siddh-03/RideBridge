@@ -29,7 +29,7 @@ const PasswordInput = ({
         onClick={() => setShowPassword(!showPassword)}
         aria-label={showPassword ? "Hide password" : "Show password"}
         aria-pressed={showPassword}
-        className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-white"
+        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-soft hover:text-ink"
       >
         {showPassword ? (
           <EyeOff className="h-4 w-4" aria-hidden="true" />

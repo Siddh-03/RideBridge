@@ -1,17 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Helmet } from "react-helmet";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeftRight,
-  Calendar,
-  Loader2,
-  MapPin,
-  RotateCcw,
-  Search,
-  SearchX,
-  SlidersHorizontal,
-  WifiOff,
-} from "lucide-react";
+import { ArrowLeftRight, Loader2, Search, SlidersHorizontal, WifiOff } from "lucide-react";
 import { Link, useSearchParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
@@ -21,7 +10,7 @@ import { toast } from "@/components/ui/use-toast";
 import LocationAutocomplete from "@/components/ui/LocationAutocomplete";
 import EmptyState from "@/components/ui/EmptyState";
 import { ListSkeleton } from "@/components/ui/Skeleton";
-import RideCard from "@/components/rides/RideCard";
+import RideCard, { RIDE_ROW_COLUMNS } from "@/components/rides/RideCard";
 import PublicProfileDialog from "@/components/profile/PublicProfileDialog";
 import { getRideDateTime, todayInputValue } from "@/lib/rideUtils";
 
@@ -209,104 +198,56 @@ const SearchPage = () => {
   return (
     <>
       <Helmet>
-        <title>Find Rides - RideBridge</title>
+        <title>Find a ride - RideBridge</title>
         <meta name="description" content="Search and find shared rides on your route." />
       </Helmet>
 
-      <div className="container mx-auto max-w-5xl px-4 py-8 md:py-10">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <h1 className="mb-1.5 text-3xl font-bold text-white md:text-4xl">Find a ride</h1>
-          <p className="text-slate-400">
-            Search your route and request a seat from a fellow commuter.
-          </p>
-        </motion.div>
+      <div className="container mx-auto py-8 md:py-10">
+        <h1 className="page-title">Find a ride</h1>
 
         {/* Search form */}
-        <motion.form
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
+        <form
           onSubmit={handleSearch}
-          className="glass-card mb-6 p-4 sm:p-5"
+          className="mt-5 rounded-lg border border-[#c3cbc6] bg-white p-3 sm:p-4"
           role="search"
           aria-label="Search rides"
         >
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr]">
+          <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[1fr_auto_1fr_11rem_auto]">
             <div>
               <label htmlFor="search-from" className="field-label">
                 Leaving from
               </label>
-              <LocationAutocomplete
-                id="search-from"
-                value={from}
-                onChange={setFrom}
-                placeholder="City or area"
-                icon={MapPin}
-                iconColor="text-cyan-400"
-              />
+              <LocationAutocomplete id="search-from" value={from} onChange={setFrom} placeholder="City or area" />
             </div>
-            <div className="flex items-end justify-center">
-              <button
-                type="button"
-                onClick={swapLocations}
-                aria-label="Swap leaving from and going to"
-                className="flex h-[46px] w-11 items-center justify-center rounded-xl border border-white/15 text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-300 max-md:h-9 max-md:w-full max-md:rotate-0"
-              >
-                <ArrowLeftRight className="h-4 w-4 max-md:rotate-90" aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={swapLocations}
+              aria-label="Swap leaving from and going to"
+              className="flex h-9 items-center justify-center gap-2 rounded-md text-sm font-medium text-soft hover:bg-surface hover:text-ink lg:h-11 lg:w-9"
+            >
+              <ArrowLeftRight className="h-4 w-4 max-lg:rotate-90" aria-hidden="true" />
+              <span className="lg:hidden">Swap</span>
+            </button>
             <div>
               <label htmlFor="search-to" className="field-label">
                 Going to
               </label>
-              <LocationAutocomplete
-                id="search-to"
-                value={to}
-                onChange={setTo}
-                placeholder="City or area"
-                icon={MapPin}
-                iconColor="text-teal-400"
-              />
+              <LocationAutocomplete id="search-to" value={to} onChange={setTo} placeholder="City or area" />
             </div>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end">
-            <div className="md:w-56">
+            <div>
               <label htmlFor="search-date" className="field-label">
                 Date
               </label>
-              <div className="relative">
-                <Calendar
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="search-date"
-                  type="date"
-                  value={date}
-                  min={today}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="input-field pl-10"
-                />
-              </div>
+              <input
+                id="search-date"
+                type="date"
+                value={date}
+                min={today}
+                onChange={(e) => setDate(e.target.value)}
+                className="input-field"
+              />
             </div>
-            <div className="flex flex-1 flex-wrap items-center gap-2" role="group" aria-label="Quick dates">
-              <button type="button" className="chip" aria-pressed={date === ""} onClick={() => setDate("")}>
-                Any day
-              </button>
-              <button type="button" className="chip" aria-pressed={date === today} onClick={() => setDate(today)}>
-                Today
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={date === tomorrow}
-                onClick={() => setDate(tomorrow)}
-              >
-                Tomorrow
-              </button>
-            </div>
-            <Button type="submit" variant="brand" className="h-[46px] px-7 text-base" disabled={loading}>
+            <Button type="submit" variant="brand" className="px-6 text-base" disabled={loading}>
               {loading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
@@ -315,21 +256,33 @@ const SearchPage = () => {
               Search
             </Button>
           </div>
-        </motion.form>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Quick dates">
+            <button type="button" className="chip" aria-pressed={date === ""} onClick={() => setDate("")}>
+              Any day
+            </button>
+            <button type="button" className="chip" aria-pressed={date === today} onClick={() => setDate(today)}>
+              Today
+            </button>
+            <button type="button" className="chip" aria-pressed={date === tomorrow} onClick={() => setDate(tomorrow)}>
+              Tomorrow
+            </button>
+          </div>
+        </form>
 
         {/* Results toolbar */}
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-300" role="status" aria-live="polite">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <p className="text-[15px] text-soft" role="status" aria-live="polite">
             {loading ? (
               "Searching rides…"
             ) : error ? (
               "Search unavailable"
             ) : (
               <>
-                <span className="font-semibold text-white">{filteredRides.length}</span>{" "}
+                <span className="tnum font-bold text-ink">{filteredRides.length}</span>{" "}
                 {filteredRides.length === 1 ? "ride" : "rides"} {resultsHeading}
                 {activeFilterCount > 0 && rides.length !== filteredRides.length && (
-                  <span className="text-slate-400"> · {rides.length - filteredRides.length} hidden by filters</span>
+                  <span>, {rides.length - filteredRides.length} hidden by filters</span>
                 )}
               </>
             )}
@@ -345,12 +298,7 @@ const SearchPage = () => {
               aria-controls="ride-filters"
             >
               <SlidersHorizontal className="mr-2 h-4 w-4" aria-hidden="true" />
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="ml-2 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-cyan-400 px-1 text-xs font-semibold text-slate-950">
-                  {activeFilterCount}
-                </span>
-              )}
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
             </Button>
             <label htmlFor="ride-sort" className="sr-only">
               Sort rides
@@ -371,146 +319,146 @@ const SearchPage = () => {
         </div>
 
         {/* Filters */}
-        <AnimatePresence initial={false}>
-          {showFilters && (
-            <motion.div
-              id="ride-filters"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="glass-card mb-4 p-5">
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_auto]">
-                  <fieldset>
-                    <legend className="field-label">Vehicle</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {vehicleOptions.map((option) => (
-                        <button
-                          key={option.value || "any"}
-                          type="button"
-                          className="chip"
-                          aria-pressed={vehicleFilter === option.value}
-                          onClick={() => setVehicleFilter(option.value)}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <div className="md:w-48">
-                    <label htmlFor="max-price" className="field-label">
-                      Max price per seat (₹)
-                    </label>
-                    <input
-                      id="max-price"
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                      placeholder="No limit"
-                      className="input-field"
-                    />
-                  </div>
+        {showFilters && (
+          <div id="ride-filters" className="mt-3 rounded-lg border border-line bg-surface p-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto]">
+              <fieldset>
+                <legend className="field-label">Vehicle</legend>
+                <div className="flex flex-wrap gap-2">
+                  {vehicleOptions.map((option) => (
+                    <button
+                      key={option.value || "any"}
+                      type="button"
+                      className="chip"
+                      aria-pressed={vehicleFilter === option.value}
+                      onClick={() => setVehicleFilter(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                  <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={verifiedOnly}
-                      onChange={(e) => setVerifiedOnly(e.target.checked)}
-                      className="h-4 w-4 rounded accent-cyan-400"
-                    />
-                    Verified drivers only
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-slate-300 hover:bg-white/5 hover:text-white"
-                    onClick={resetFilters}
-                    disabled={activeFilterCount === 0}
-                  >
-                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Reset filters
-                  </Button>
-                </div>
+              </fieldset>
+              <div className="md:w-48">
+                <label htmlFor="max-price" className="field-label">
+                  Max price per seat (₹)
+                </label>
+                <input
+                  id="max-price"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="No limit"
+                  className="input-field"
+                />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[15px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={verifiedOnly}
+                  onChange={(e) => setVerifiedOnly(e.target.checked)}
+                  className="h-4 w-4 rounded-sm accent-[#0f6b4f]"
+                />
+                Verified drivers only
+              </label>
+              <button
+                type="button"
+                className="text-link text-sm disabled:cursor-not-allowed disabled:text-faint disabled:no-underline"
+                onClick={resetFilters}
+                disabled={activeFilterCount === 0}
+              >
+                Reset filters
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Results */}
-        {loading ? (
-          <ListSkeleton rows={3} />
-        ) : error ? (
-          <EmptyState
-            tone="error"
-            icon={WifiOff}
-            title="We couldn't load rides"
-            description="Check your connection and try again. If the problem continues, the service may be starting up — give it a few seconds."
-            action={
-              <Button variant="brand" onClick={() => doSearch(lastQuery)}>
-                <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-                Try again
-              </Button>
-            }
-          />
-        ) : filteredRides.length === 0 ? (
-          rides.length > 0 ? (
+        <div className="mt-4">
+          {loading ? (
+            <div className="border-t border-ink">
+              <ListSkeleton rows={3} />
+            </div>
+          ) : error ? (
             <EmptyState
-              icon={SlidersHorizontal}
-              title="No rides match your filters"
-              description={`${rides.length} ${rides.length === 1 ? "ride is" : "rides are"} hidden. Loosen the filters to see them.`}
+              tone="error"
+              icon={WifiOff}
+              title="We couldn't load rides"
+              description="Check your connection and try again. If the problem continues, the service may be starting up; give it a few seconds."
               action={
-                <Button variant="brand" onClick={resetFilters}>
-                  Reset filters
+                <Button variant="brand" onClick={() => doSearch(lastQuery)}>
+                  Try again
                 </Button>
               }
             />
-          ) : (
-            <EmptyState
-              icon={SearchX}
-              title={hasQuery ? "No rides on this route yet" : "No upcoming rides yet"}
-              description={
-                hasQuery
-                  ? "Try a nearby area, another date, or search with just the city name."
-                  : "Be the first to share a journey — drivers can post a ride from the dashboard."
-              }
-              action={
-                <>
-                  {hasQuery && (
-                    <Button variant="brand" onClick={() => setSearchParams({})}>
-                      Show all upcoming rides
-                    </Button>
-                  )}
-                  <Button asChild variant="quiet">
-                    <Link to={user ? "/dashboard" : "/signup"}>Offer a ride</Link>
+          ) : filteredRides.length === 0 ? (
+            rides.length > 0 ? (
+              <EmptyState
+                title="No rides match your filters"
+                description={`${rides.length} ${rides.length === 1 ? "ride is" : "rides are"} hidden. Loosen the filters to see them.`}
+                action={
+                  <Button variant="brand" onClick={resetFilters}>
+                    Reset filters
                   </Button>
-                </>
-              }
-            />
-          )
-        ) : (
-          <div className="space-y-3">
-            {filteredRides.map((ride, index) => (
-              <RideCard
-                key={ride._id}
-                ride={ride}
-                index={index}
-                isLoggedIn={Boolean(user)}
-                isOwnRide={Boolean(user) && ride.driver?._id === user._id}
-                bookingStatus={bookingStatus[ride._id]}
-                isRequesting={requestingId === ride._id}
-                onRequest={handleRequest}
-                onChat={(r) => openChat({ ride: r })}
-                onViewProfile={setProfileId}
-                loginHref={loginHref}
+                }
               />
-            ))}
-          </div>
-        )}
+            ) : (
+              <EmptyState
+                title={hasQuery ? "No rides on this route yet" : "No upcoming rides yet"}
+                description={
+                  hasQuery
+                    ? "Try a nearby area, another date, or search with just the city name."
+                    : "Nobody has posted a ride for the coming days. Drivers can post one from the dashboard."
+                }
+                action={
+                  <>
+                    {hasQuery && (
+                      <Button variant="brand" onClick={() => setSearchParams({})}>
+                        Show all upcoming rides
+                      </Button>
+                    )}
+                    <Button asChild variant="quiet">
+                      <Link to={user ? "/dashboard" : "/signup"}>Offer a ride</Link>
+                    </Button>
+                  </>
+                }
+              />
+            )
+          ) : (
+            <>
+              <div
+                className={`hidden gap-x-5 border-b border-ink pb-2 text-[13px] font-semibold text-soft lg:grid ${RIDE_ROW_COLUMNS}`}
+                aria-hidden="true"
+              >
+                <span>Leaves</span>
+                <span>Route</span>
+                <span>Driver</span>
+                <span>Seats</span>
+                <span className="text-right">Per seat</span>
+                <span />
+              </div>
+              <div className="rows border-b border-line max-lg:border-t max-lg:border-t-ink">
+                {filteredRides.map((ride) => (
+                  <RideCard
+                    key={ride._id}
+                    ride={ride}
+                    isLoggedIn={Boolean(user)}
+                    isOwnRide={Boolean(user) && ride.driver?._id === user._id}
+                    bookingStatus={bookingStatus[ride._id]}
+                    isRequesting={requestingId === ride._id}
+                    onRequest={handleRequest}
+                    onChat={(r) => openChat({ ride: r })}
+                    onViewProfile={setProfileId}
+                    loginHref={loginHref}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       <PublicProfileDialog

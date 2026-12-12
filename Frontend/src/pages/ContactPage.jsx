@@ -1,17 +1,8 @@
 import React, { useState } from "react";
 import { Helmet } from "react-helmet";
-import { motion } from "framer-motion";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Send,
-  MessageCircle,
-  ChevronDown,
-  Loader2,
-  CheckCircle2,
-  Siren,
-} from "lucide-react";
+import { Loader2, Phone, Siren } from "lucide-react";
+import Faq from "@/components/Faq";
+import { faqs } from "@/lib/faqs";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 
@@ -31,53 +22,18 @@ const subjectOptions = [
 
 const contactInfo = [
   {
-    icon: Mail,
     title: "Email",
     value: "support@ridebridge.com",
     href: "mailto:support@ridebridge.com",
     description: "We reply within 24 hours",
   },
   {
-    icon: Phone,
     title: "Phone",
     value: "+91 97256 04997",
     href: "tel:+919725604997",
     description: "Available 24/7",
   },
-  { icon: MapPin, title: "Location", value: "Mumbai, Maharashtra", description: "India" },
-];
-
-const faqs = [
-  {
-    question: "How do I book a ride?",
-    answer:
-      "Search your route, open a ride that suits you and tap “Request seat”. The driver gets a notification and confirms or declines. Once confirmed, a private chat opens so you can agree on the pickup point.",
-  },
-  {
-    question: "Is RideBridge safe?",
-    answer:
-      "Aadhaar and driving licence numbers are validated before a profile is marked verified, drivers approve every rider, and riders rate drivers after each trip. If anything feels wrong, use the emergency line below.",
-  },
-  {
-    question: "How do payments work?",
-    answer:
-      "RideBridge doesn't take a cut or handle money. The price shown is the cost per seat set by the driver; settle it directly with them, ideally before you set off.",
-  },
-  {
-    question: "Can I cancel a booking?",
-    answer:
-      "Yes. Open Dashboard → My rides or Bookings and cancel there. Please cancel early so someone else can take the seat.",
-  },
-  {
-    question: "How do I become a driver?",
-    answer:
-      "Sign up as a driver with your vehicle and licence details. You can post your first ride straight from the dashboard.",
-  },
-  {
-    question: "What if I have issues during a ride?",
-    answer:
-      "For anything urgent call the emergency line. For everything else, send us a message with the subject “Safety Concern” and we'll follow up.",
-  },
+  { title: "Location", value: "Mumbai, Maharashtra", description: "India" },
 ];
 
 const ContactPage = () => {
@@ -143,37 +99,49 @@ const ContactPage = () => {
   return (
     <>
       <Helmet>
-        <title>Contact Us - RideBridge</title>
+        <title>Help - RideBridge</title>
         <meta name="description" content="Get in touch with RideBridge support. Find answers to common questions." />
       </Helmet>
 
-      <div className="container mx-auto max-w-6xl px-4 py-12 md:py-16">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-12 text-center">
-          <p className="eyebrow mb-3">Help &amp; support</p>
-          <h1 className="mb-3 text-4xl font-bold text-white md:text-5xl">
-            How can we <span className="text-cyan-400">help?</span>
-          </h1>
-          <p className="mx-auto max-w-xl text-slate-300">
-            Questions about a booking, your account or safety — we're here for you.
-          </p>
-        </motion.div>
+      <div className="container mx-auto py-8 md:py-12">
+        <h1 className="page-title">Help</h1>
+        <p className="mt-2 max-w-xl text-soft">
+          Questions about a booking, your account or safety. Check the answers below or send us a
+          message.
+        </p>
 
-        <div className="mb-16 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          {/* Contact form */}
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            onSubmit={handleSubmit}
-            noValidate
-            className="glass-card p-5 sm:p-6"
-          >
-            <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-white">
-              <MessageCircle className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-              Send us a message
+        <div
+          id="emergency"
+          className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-lg border border-danger/40 bg-danger-tint p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+              <Siren className="h-[18px] w-[18px] text-danger" aria-hidden="true" />
+              Emergency during a ride?
             </h2>
+            <p className="mt-1 text-[15px] leading-relaxed text-ink">
+              If you are in immediate danger call 112 first. Our safety line is open around the clock.
+            </p>
+          </div>
+          <div className="flex flex-shrink-0 flex-col gap-2 sm:flex-row">
+            <Button asChild variant="destructive">
+              <a href="tel:112">
+                <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
+                Call 112
+              </a>
+            </Button>
+            <Button asChild variant="quiet">
+              <a href="tel:+919725604997">RideBridge safety line</a>
+            </Button>
+          </div>
+        </div>
 
-            <div className="space-y-4">
+        <div className="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-[1.3fr_1fr]">
+          {/* Contact form */}
+          <form onSubmit={handleSubmit} noValidate>
+            <h2 className="section-title border-b border-ink pb-2">Send us a message</h2>
+
+            <div className="mt-5 space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label htmlFor="contact-name" className="field-label">Name</label>
@@ -184,7 +152,6 @@ const ContactPage = () => {
                     autoComplete="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    placeholder="Your name"
                     className="input-field"
                     {...fieldProps("name")}
                   />
@@ -220,7 +187,7 @@ const ContactPage = () => {
                   <option value="">Select a topic</option>
                   {subjectOptions.map((opt) => (
                     <option key={opt} value={opt}>
-                      {opt}
+                      {opt.charAt(0) + opt.slice(1).toLowerCase()}
                     </option>
                   ))}
                 </select>
@@ -243,104 +210,49 @@ const ContactPage = () => {
                 {fieldError("message")}
               </div>
 
-              <Button type="submit" variant="brand" disabled={isLoading} className="h-12 w-full text-base">
-                {isLoading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                )}
+              <Button type="submit" variant="brand" disabled={isLoading} className="px-6">
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isLoading ? "Sending…" : "Send message"}
               </Button>
 
               {sent && (
-                <p className="flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200" role="status">
-                  <CheckCircle2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                  Thanks — your message is with our team. We usually reply within 24 hours.
+                <p className="rounded-md bg-brand-tint px-3 py-2 text-[15px] font-medium text-brand-hover" role="status">
+                  Thanks, your message is with our team. We usually reply within 24 hours.
                 </p>
               )}
             </div>
-          </motion.form>
+          </form>
 
-          {/* Contact details + emergency */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="space-y-6"
-          >
-            <div className="glass-card p-5 sm:p-6">
-              <h2 className="mb-5 text-lg font-semibold text-white">Reach us directly</h2>
-              <ul className="space-y-5">
-                {contactInfo.map((info) => (
-                  <li key={info.title} className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
-                      <info.icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-medium text-white">{info.title}</h3>
-                      {info.href ? (
-                        <a href={info.href} className="text-sm text-cyan-300 hover:text-cyan-200">
-                          {info.value}
-                        </a>
-                      ) : (
-                        <p className="text-sm text-cyan-300">{info.value}</p>
-                      )}
-                      <p className="text-xs text-slate-400">{info.description}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div id="emergency" className="scroll-mt-24 rounded-2xl border border-red-400/30 bg-red-500/10 p-5 sm:p-6">
-              <h2 className="mb-1.5 flex items-center gap-2 text-lg font-semibold text-white">
-                <Siren className="h-5 w-5 text-red-300" aria-hidden="true" />
-                Emergency during a ride?
-              </h2>
-              <p className="mb-4 text-sm leading-relaxed text-red-100/90">
-                If you are in immediate danger call 112 first. Our safety line is open around the clock.
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button asChild className="h-11 flex-1 border-0 bg-red-500 font-semibold text-white hover:bg-red-600">
-                  <a href="tel:112">
-                    <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Call 112
-                  </a>
-                </Button>
-                <Button asChild variant="quiet" className="h-11 flex-1">
-                  <a href="tel:+919725604997">RideBridge safety line</a>
-                </Button>
-              </div>
-            </div>
-          </motion.div>
+          {/* Contact details */}
+          <div>
+            <h2 className="section-title border-b border-ink pb-2">Reach us directly</h2>
+            <dl className="rows">
+              {contactInfo.map((info) => (
+                <div key={info.title} className="py-3.5">
+                  <dt className="text-sm text-soft">{info.title}</dt>
+                  <dd className="mt-0.5 text-base font-semibold text-ink">
+                    {info.href ? (
+                      <a href={info.href} className="text-link">
+                        {info.value}
+                      </a>
+                    ) : (
+                      info.value
+                    )}
+                  </dd>
+                  <dd className="text-sm text-soft">{info.description}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
 
         {/* FAQ */}
-        <motion.section
-          id="faq"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mx-auto max-w-3xl scroll-mt-24"
-        >
-          <h2 className="mb-8 text-center text-2xl font-bold text-white md:text-3xl">
-            Frequently asked <span className="text-cyan-400">questions</span>
-          </h2>
-          <div className="space-y-3">
-            {faqs.map((faq) => (
-              <details key={faq.question} className="glass-card group px-5 py-1 open:border-cyan-400/25">
-                <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center justify-between gap-4 py-2 text-base font-medium text-white [&::-webkit-details-marker]:hidden">
-                  {faq.question}
-                  <ChevronDown
-                    className="h-5 w-5 flex-shrink-0 text-slate-400 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="pb-4 text-sm leading-relaxed text-slate-300">{faq.answer}</p>
-              </details>
-            ))}
+        <section id="faq" className="mt-14 scroll-mt-24">
+          <h2 className="mb-4 text-xl font-bold text-ink">Frequently asked questions</h2>
+          <div className="max-w-3xl">
+            <Faq items={faqs} />
           </div>
-        </motion.section>
+        </section>
       </div>
     </>
   );
