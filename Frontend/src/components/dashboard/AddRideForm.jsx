@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import api from "@/lib/api";
@@ -128,32 +127,27 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
   });
 
   return (
-    <motion.form
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
+    <form
       onSubmit={handleSubmit}
       noValidate
-      className="glass-card overflow-hidden"
+      className="panel overflow-hidden"
       aria-label={isEditMode ? "Edit ride" : "Post a new ride"}
     >
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-white">
-              {isEditMode ? "Edit ride" : "Post a new ride"}
-            </h3>
-            <p className="mt-0.5 text-sm text-slate-400">
+            <h3 className="section-title">{isEditMode ? "Edit ride" : "Post a new ride"}</h3>
+            <p className="mt-1 text-[15px] text-soft">
               {isEditMode
                 ? "Riders who already requested this ride will see the new details."
-                : "Share the trip you're already making. Riders will request a seat and you decide who joins."}
+                : "Post the trip you are already making. Riders request a seat and you decide who joins."}
             </p>
           </div>
           <button
             type="button"
             onClick={onCancel}
             aria-label="Close form"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/5 hover:text-white"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-soft hover:bg-surface hover:text-ink"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -191,7 +185,6 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
               }}
               onSelectPlace={(place) => setCoords((prev) => ({ ...prev, to: place.coords }))}
               placeholder="Destination"
-              iconColor="text-teal-400"
             />
             {fieldError("to")}
           </div>
@@ -231,7 +224,7 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
               Cost per seat
             </label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" aria-hidden="true">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-ink" aria-hidden="true">
                 ₹
               </span>
               <input
@@ -244,12 +237,12 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
                 placeholder="0"
                 value={ride.price}
                 onChange={handleInputChange}
-                className="input-field pl-10"
+                className="input-field tnum pl-10"
                 {...describe("price")}
               />
             </div>
             {fieldError("price") || (
-              <p className="field-hint">Share the real cost of the trip — fuel and tolls split fairly.</p>
+              <p className="field-hint">The running cost of the trip, split fairly. Fuel and tolls, not profit.</p>
             )}
           </div>
           <div>
@@ -308,7 +301,8 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
               ))}
             </select>
           </div>
-          <div className="md:col-span-2">
+          <div className="border-t border-line pt-4 md:col-span-2">
+            <p className="mb-3 text-sm font-semibold text-ink">Not sure what to charge?</p>
             <FareEstimator
               idPrefix="ride-fare"
               from={ride.from}
@@ -327,16 +321,16 @@ const AddRideForm = ({ onAddRide, onUpdateRide, onCancel, existingRide }) => {
         </div>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-white/10 bg-white/[0.02] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-        <Button type="button" onClick={onCancel} variant="quiet" className="h-11" disabled={isLoading}>
+      <div className="flex flex-col-reverse gap-2 border-t border-line bg-surface px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <Button type="button" onClick={onCancel} variant="quiet" disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" variant="brand" className="h-11 px-6" disabled={isLoading}>
+        <Button type="submit" variant="brand" className="px-6" disabled={isLoading}>
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
           {isEditMode ? "Save changes" : "Post ride"}
         </Button>
       </div>
-    </motion.form>
+    </form>
   );
 };
 

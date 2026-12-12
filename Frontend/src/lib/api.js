@@ -39,7 +39,7 @@ api.interceptors.response.use(
     if (status === 401 && hadToken && !isAuthAttempt) {
       localStorage.removeItem("token");
       toast({
-        title: "Session Expired",
+        title: "Session expired",
         description: "Please log in again.",
         variant: "destructive",
       });

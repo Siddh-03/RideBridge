@@ -1,36 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { Loader2, Users, Car, IndianRupee, Star, TrendingUp, Shield, UserCheck, CalendarDays } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
-  AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar,
+  AreaChart, Area, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import api from "@/lib/api";
 
-const COLORS = ["#22d3ee", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444", "#ec4899"];
+// Brand green for the main series, amber-brown for the second
+const SERIES = ["#0f6b4f", "#b06a00"];
 
-const StatCard = ({ icon: Icon, label, value, subValue, color, borderColor }) => (
-  <div className={`stat-card border-l-2 ${borderColor}`}>
-    <Icon className={`w-5 h-5 mb-2 ${color}`} />
-    <div className="text-2xl font-bold text-white">{value}</div>
-    <div className="text-xs text-slate-400 mt-1">{label}</div>
-    {subValue && <div className="text-[11px] text-slate-400 mt-0.5">{subValue}</div>}
-  </div>
-);
-
-const ChartCard = ({ title, children }) => (
-  <div className="glass-card p-5">
-    <h3 className="text-sm font-semibold text-white mb-4">{title}</h3>
+const ChartSection = ({ title, children }) => (
+  <section>
+    <h3 className="section-title mb-3 border-b border-ink pb-2">{title}</h3>
     {children}
-  </div>
+  </section>
 );
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-slate-800 border border-white/10 rounded-lg px-3 py-2 text-xs">
-      <p className="text-slate-300 mb-1">{label}</p>
+    <div className="tnum rounded-md border border-line bg-white px-3 py-2 text-[13px] shadow-float">
+      <p className="mb-0.5 text-soft">{label}</p>
       {payload.map((entry, i) => (
-        <p key={i} style={{ color: entry.color }} className="font-medium">
+        <p key={i} className="font-semibold text-ink">
           {entry.name}: {entry.value}
         </p>
       ))}
@@ -73,155 +65,132 @@ const AdminOverview = () => {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        <Loader2 className="w-8 h-8 text-brand animate-spin" />
       </div>
     );
   }
 
   if (!stats) {
     return (
-      <p className="glass-card px-6 py-10 text-center text-slate-300" role="alert">
+      <p className="rounded-lg border border-danger/40 bg-danger-tint px-4 py-3 text-[15px] text-ink" role="alert">
         We couldn't load the platform statistics. Refresh the page to try again.
       </p>
     );
   }
 
-  const statCards = [
-    { icon: Users, label: "Total Users", value: stats.totalUsers, subValue: `${stats.usersToday} today`, color: "text-cyan-400", borderColor: "border-cyan-400/20" },
-    { icon: Car, label: "Total Rides", value: stats.totalRides, subValue: `${stats.ridesToday} today`, color: "text-teal-400", borderColor: "border-teal-400/20" },
-    { icon: Users, label: "Drivers", value: stats.totalDrivers, color: "text-amber-400", borderColor: "border-amber-400/20" },
-    { icon: Users, label: "Riders", value: stats.totalRiders, color: "text-purple-400", borderColor: "border-purple-400/20" },
-    { icon: Car, label: "Active Rides", value: stats.activeRides, color: "text-green-400", borderColor: "border-green-400/20" },
-    { icon: IndianRupee, label: "Booked Seat Value", value: `₹${Number(stats.totalRevenue || 0).toLocaleString("en-IN")}`, color: "text-teal-400", borderColor: "border-teal-400/20" },
-    { icon: Star, label: "Avg Rating", value: stats.avgRating, color: "text-amber-400", borderColor: "border-amber-400/20" },
-    { icon: CalendarDays, label: "Total Bookings", value: stats.totalBookings, color: "text-pink-400", borderColor: "border-pink-400/20" },
-    { icon: Star, label: "Reviews", value: stats.totalReviews, color: "text-cyan-400", borderColor: "border-cyan-400/20" },
-    { icon: Shield, label: "Aadhaar Verified", value: stats.aadharVerified, color: "text-green-400", borderColor: "border-green-400/20" },
-    { icon: UserCheck, label: "License Verified", value: stats.licenseVerified, color: "text-blue-400", borderColor: "border-blue-400/20" },
-    { icon: TrendingUp, label: "Open SOS Alerts", value: stats.openSosAlerts ?? 0, color: "text-rose-400", borderColor: "border-rose-400/20" },
+  const figures = [
+    { label: "Users", value: stats.totalUsers, note: `${stats.usersToday} today` },
+    { label: "Drivers", value: stats.totalDrivers },
+    { label: "Riders", value: stats.totalRiders },
+    { label: "Rides", value: stats.totalRides, note: `${stats.ridesToday} today` },
+    { label: "Active rides", value: stats.activeRides },
+    { label: "Bookings", value: stats.totalBookings },
+    { label: "Booked seat value", value: `₹${Number(stats.totalRevenue || 0).toLocaleString("en-IN")}` },
+    { label: "Average rating", value: stats.avgRating },
+    { label: "Reviews", value: stats.totalReviews },
+    { label: "Aadhaar verified", value: stats.aadharVerified },
+    { label: "Licence verified", value: stats.licenseVerified },
+    { label: "Open SOS alerts", value: stats.openSosAlerts ?? 0, alert: (stats.openSosAlerts ?? 0) > 0 },
   ];
 
+  const axisTick = { fontSize: 12, fill: "#5b6660" };
+
   return (
-    <div className="space-y-6">
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        {statCards.map((stat, i) => (
-          <StatCard key={i} {...stat} />
+    <div className="space-y-10">
+      {/* Figures */}
+      <dl className="grid grid-cols-2 gap-x-6 border-t border-ink sm:grid-cols-3 lg:grid-cols-6">
+        {figures.map((figure) => (
+          <div key={figure.label} className="border-b border-line py-3">
+            <dt className="text-sm text-soft">{figure.label}</dt>
+            <dd className={`tnum mt-0.5 text-2xl font-bold ${figure.alert ? "text-danger" : "text-ink"}`}>
+              {figure.value}
+            </dd>
+            {figure.note && <dd className="tnum text-[13px] text-soft">{figure.note}</dd>}
+          </div>
         ))}
-      </div>
+      </dl>
 
-      {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Daily Rides Line Chart */}
-        <ChartCard title="Rides Created (Last 30 Days)">
-          <ResponsiveContainer width="100%" height={250}>
-            <AreaChart data={dailyRides}>
-              <defs>
-                <linearGradient id="rideGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} interval={4} />
-              <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} allowDecimals={false} />
+      <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2">
+        <ChartSection title="Rides created, last 30 days">
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={dailyRides} margin={{ left: -16, right: 8, top: 8 }}>
+              <CartesianGrid vertical={false} stroke="#dfe4e1" />
+              <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: "#c3cbc6" }} interval={4} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="rides" stroke="#22d3ee" fill="url(#rideGrad)" strokeWidth={2} name="Rides" />
+              <Area type="monotone" dataKey="rides" stroke={SERIES[0]} fill={SERIES[0]} fillOpacity={0.12} strokeWidth={2} name="Rides" isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
-        </ChartCard>
+        </ChartSection>
 
-        {/* User Growth Line Chart */}
-        <ChartCard title="User Registrations (Last 30 Days)">
-          <ResponsiveContainer width="100%" height={250}>
-            <AreaChart data={userGrowth}>
-              <defs>
-                <linearGradient id="driverGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="riderGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} interval={4} />
-              <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} allowDecimals={false} />
+        <ChartSection title="Sign-ups, last 30 days">
+          <ResponsiveContainer width="100%" height={240}>
+            <LineChart data={userGrowth} margin={{ left: -16, right: 8, top: 8 }}>
+              <CartesianGrid vertical={false} stroke="#dfe4e1" />
+              <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: "#c3cbc6" }} interval={4} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip content={<CustomTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
-              <Area type="monotone" dataKey="drivers" stroke="#f59e0b" fill="url(#driverGrad)" strokeWidth={2} name="Drivers" />
-              <Area type="monotone" dataKey="riders" stroke="#8b5cf6" fill="url(#riderGrad)" strokeWidth={2} name="Riders" />
-            </AreaChart>
+              <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: "#15201c" }} />
+              <Line type="monotone" dataKey="drivers" stroke={SERIES[0]} strokeWidth={2} dot={false} name="Drivers" isAnimationActive={false} />
+              <Line type="monotone" dataKey="riders" stroke={SERIES[1]} strokeWidth={2} dot={false} name="Riders" isAnimationActive={false} />
+            </LineChart>
           </ResponsiveContainer>
-        </ChartCard>
-      </div>
+        </ChartSection>
 
-      {/* Charts Row 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Vehicle Distribution Pie */}
-        <ChartCard title="Vehicle Type Distribution">
+        <ChartSection title="Vehicles on the platform">
           {vehicleDist.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={vehicleDist}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={90}
-                  paddingAngle={5}
-                  dataKey="value"
-                  label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                >
-                  {vehicleDist.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-slate-500 text-sm text-center py-10">No vehicle data yet</p>
-          )}
-        </ChartCard>
-
-        {/* Popular Routes Bar */}
-        <ChartCard title="Top 10 Popular Routes">
-          {popularRoutes.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={popularRoutes} layout="vertical" margin={{ left: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                <XAxis type="number" tick={{ fontSize: 10, fill: "#94a3b8" }} allowDecimals={false} />
-                <YAxis type="category" dataKey="route" tick={{ fontSize: 9, fill: "#94a3b8" }} width={120} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" fill="#22d3ee" radius={[0, 4, 4, 0]} name="Rides" />
+            <ResponsiveContainer width="100%" height={Math.max(160, vehicleDist.length * 40)}>
+              <BarChart data={vehicleDist} layout="vertical" margin={{ left: 0, right: 28, top: 8 }}>
+                <CartesianGrid horizontal={false} stroke="#dfe4e1" />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={{ stroke: "#c3cbc6" }} allowDecimals={false} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  tick={{ ...axisTick, fill: "#15201c" }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={64}
+                  tickFormatter={(name) => (name === "suv" ? "SUV" : String(name).charAt(0).toUpperCase() + String(name).slice(1))}
+                />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: "#f4f6f5" }} />
+                <Bar dataKey="value" fill={SERIES[0]} barSize={18} radius={[0, 3, 3, 0]} name="Drivers" isAnimationActive={false} label={{ position: "right", fontSize: 12, fill: "#15201c" }} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-slate-500 text-sm text-center py-10">No route data yet</p>
+            <p className="py-6 text-[15px] text-soft">No vehicle data yet.</p>
           )}
-        </ChartCard>
+        </ChartSection>
+
+        <ChartSection title="Most posted routes">
+          {popularRoutes.length > 0 ? (
+            <ol className="rows">
+              {popularRoutes.map((route, i) => (
+                <li key={route.route} className="flex items-baseline gap-3 py-2 text-[15px]">
+                  <span className="tnum w-5 text-soft">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink">{String(route.route).replace(" → ", " to ")}</span>
+                  <span className="tnum font-semibold text-ink">
+                    {route.count} {route.count === 1 ? "ride" : "rides"}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="py-6 text-[15px] text-soft">No route data yet.</p>
+          )}
+        </ChartSection>
       </div>
 
-      {/* Revenue Chart */}
-      <ChartCard title="Value of Rides Posted (Last 30 Days)">
-        <ResponsiveContainer width="100%" height={250}>
-          <AreaChart data={dailyRides}>
-            <defs>
-              <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-            <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} interval={4} />
-            <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} />
+      <ChartSection title="Value of rides posted, last 30 days (₹)">
+        <ResponsiveContainer width="100%" height={240}>
+          <AreaChart data={dailyRides} margin={{ left: 0, right: 8, top: 8 }}>
+            <CartesianGrid vertical={false} stroke="#dfe4e1" />
+            <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: "#c3cbc6" }} interval={4} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} />
             <Tooltip content={<CustomTooltip />} />
-            <Area type="monotone" dataKey="revenue" stroke="#10b981" fill="url(#revGrad)" strokeWidth={2} name="Ride value (₹)" />
+            <Area type="monotone" dataKey="revenue" stroke={SERIES[0]} fill={SERIES[0]} fillOpacity={0.12} strokeWidth={2} name="Ride value (₹)" isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
-      </ChartCard>
+      </ChartSection>
     </div>
   );
 };

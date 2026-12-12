@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Navigation, Siren } from "lucide-react";
+import { Siren } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSocket } from "@/contexts/SocketContext";
@@ -56,23 +56,18 @@ const ActiveTripBar = () => {
     <>
       <div
         role="status"
-        className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#0d1a1a]/95 p-3 shadow-2xl shadow-black/50 backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-sm"
+        className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-lg bg-ink p-2.5 pl-4 text-white shadow-float sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-sm"
       >
-        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
-          <Navigation className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <Link to={`/rides/${ride._id}`} className="min-w-0 flex-1 rounded-md">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-emerald-300">
-            Ride in progress
-          </span>
-          <span className="block truncate text-sm font-medium text-white">
-            {ride.from?.split(",")[0]} → {ride.to?.split(",")[0]}
+        <Link to={`/rides/${ride._id}`} className="min-w-0 flex-1 rounded-sm">
+          <span className="block text-[13px] font-semibold text-sun">Ride in progress</span>
+          <span className="block truncate text-[15px] font-semibold underline decoration-white/40 underline-offset-4">
+            {ride.from?.split(",")[0]} to {ride.to?.split(",")[0]}
           </span>
         </Link>
         <button
           type="button"
           onClick={() => setSosOpen(true)}
-          className="flex h-11 flex-shrink-0 items-center gap-1.5 rounded-xl bg-red-500 px-3.5 text-sm font-bold text-white transition-colors hover:bg-red-600"
+          className="flex h-11 flex-shrink-0 items-center gap-1.5 rounded-md bg-danger px-3.5 text-sm font-bold text-white hover:bg-danger-hover"
         >
           <Siren className="h-4 w-4" aria-hidden="true" />
           SOS

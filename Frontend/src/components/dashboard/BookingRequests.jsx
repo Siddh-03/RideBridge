@@ -1,18 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  CalendarDays,
-  Check,
-  ClipboardList,
-  Clock,
-  Hourglass,
-  Loader2,
-  MessageCircle,
-  RotateCcw,
-  Star,
-  WifiOff,
-  X,
-} from "lucide-react";
+import { Loader2, Star, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -27,10 +15,10 @@ import PublicProfileDialog from "@/components/profile/PublicProfileDialog";
 import { formatINR, formatRideDate, formatRideTime, isRidePast } from "@/lib/rideUtils";
 
 const statusStyles = {
-  pending: { className: "badge-amber", label: "Pending", icon: Hourglass },
-  confirmed: { className: "badge-green", label: "Confirmed", icon: Check },
-  completed: { className: "badge-teal", label: "Completed", icon: Check },
-  cancelled: { className: "badge-red", label: "Closed", icon: X },
+  pending: { className: "badge-amber", label: "Pending" },
+  confirmed: { className: "badge-green", label: "Confirmed" },
+  completed: { className: "", label: "Completed" },
+  cancelled: { className: "badge-red", label: "Closed" },
 };
 
 const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRetry }) => {
@@ -112,7 +100,6 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
         action={
           onRetry && (
             <Button variant="brand" onClick={onRetry}>
-              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
               Try again
             </Button>
           )
@@ -124,7 +111,6 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
   if (bookings.length === 0) {
     return (
       <EmptyState
-        icon={ClipboardList}
         title={isDriver ? "No booking requests yet" : "You haven't requested a ride yet"}
         description={
           isDriver
@@ -146,37 +132,28 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
     {
       id: "pending",
       title: isDriver ? "Waiting for your reply" : "Waiting for the driver",
-      tone: "text-amber-300",
       items: bookings.filter((b) => b.status === "pending"),
     },
     {
       id: "confirmed",
       title: "Confirmed",
-      tone: "text-emerald-300",
       items: bookings.filter((b) => b.status === "confirmed" || b.status === "completed"),
     },
     {
       id: "cancelled",
       title: "Declined or cancelled",
-      tone: "text-slate-300",
       items: bookings.filter((b) => b.status === "cancelled"),
     },
   ].filter((group) => group.items.length > 0);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       {groups.map((group) => (
         <section key={group.id} aria-labelledby={`bookings-${group.id}`}>
-          <h2
-            id={`bookings-${group.id}`}
-            className={`mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider ${group.tone}`}
-          >
-            {group.title}
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-200">
-              {group.items.length}
-            </span>
+          <h2 id={`bookings-${group.id}`} className="section-title border-b border-ink pb-2">
+            {group.title} <span className="tnum font-normal text-soft">({group.items.length})</span>
           </h2>
-          <div className="space-y-3">
+          <div className="rows">
             {group.items.map((booking) => (
               <BookingCard
                 key={booking._id}
@@ -228,7 +205,6 @@ const BookingRequests = ({ bookings = [], setBookings, loading, loadError, onRet
 const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, onViewProfile, busy }) => {
   const otherUser = isDriver ? booking.rider : booking.driver;
   const status = statusStyles[booking.status] || statusStyles.pending;
-  const StatusIcon = status.icon;
   const ride = booking.ride;
   const ridePast = ride ? isRidePast(ride) : true;
   const rideLocked = ride && ["ongoing", "completed", "cancelled"].includes(ride.status);
@@ -236,62 +212,53 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, onViewPro
   const isVerified = otherUser?.aadharVerified || otherUser?.licenseVerified;
 
   return (
-    <article className="glass-card p-4 sm:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+    <article className="py-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <UserAvatar user={otherUser} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               {otherUser?._id ? (
                 <button
                   type="button"
                   onClick={() => onViewProfile(otherUser._id)}
-                  className="truncate rounded font-semibold text-white underline-offset-2 hover:text-cyan-300 hover:underline"
+                  className="truncate rounded-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
                   aria-label={`View ${otherUser.name}'s profile`}
                 >
                   {otherUser.name}
                 </button>
               ) : (
-                <p className="truncate font-semibold text-white">Deleted user</p>
+                <p className="truncate font-semibold text-ink">Deleted user</p>
               )}
-              <span className="text-xs text-slate-400">{isDriver ? "wants a seat" : "is driving"}</span>
+              <span className="text-sm text-soft">
+                {isDriver ? (booking.status === "pending" ? "wants a seat" : "rider") : "is driving"}
+              </span>
               {typeof otherUser?.rating === "number" && (
-                <span className="flex items-center gap-1 text-xs text-slate-300">
-                  <Star className="h-3 w-3 fill-current text-amber-400" aria-hidden="true" />
+                <span className="tnum flex items-center gap-1 text-[13px] text-soft">
+                  <Star className="h-3.5 w-3.5 fill-current text-[#d99a00]" aria-hidden="true" />
                   {otherUser.rating.toFixed(1)}
                 </span>
               )}
-              {isVerified && <VerifiedBadge className="px-2 py-0.5 text-[11px]" />}
+              {isVerified && <VerifiedBadge />}
             </div>
 
             {ride ? (
               <>
-                <p className="mt-1 text-sm text-slate-200">
-                  {ride.from} <span className="text-slate-400">→</span> {ride.to}
+                <p className="mt-0.5 text-[15px] text-ink">
+                  {ride.from} to {ride.to}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="badge">
-                    <CalendarDays className="h-3 w-3" aria-hidden="true" />
-                    {formatRideDate(ride.date)}
-                  </span>
-                  <span className="badge">
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                    {formatRideTime(ride.time)}
-                  </span>
-                  <span className="badge badge-teal">{formatINR(ride.price)}</span>
-                </div>
+                <p className="tnum mt-0.5 text-sm text-soft">
+                  {formatRideDate(ride.date)}, {formatRideTime(ride.time)} · {formatINR(ride.price)} per seat
+                </p>
               </>
             ) : (
-              <p className="mt-1 text-sm text-slate-400">This ride was removed by the driver.</p>
+              <p className="mt-1 text-sm text-soft">This ride was removed by the driver.</p>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <span className={`badge ${status.className}`}>
-            <StatusIcon className="h-3 w-3" aria-hidden="true" />
-            {status.label}
-          </span>
+        <div className="flex flex-wrap items-center gap-2 max-lg:pl-[52px] lg:justify-end">
+          <span className={`badge ${status.className}`}>{status.label}</span>
 
           {booking.status === "pending" && isDriver && (
             <Button
@@ -301,18 +268,13 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, onViewPro
               onClick={() => onConfirm(booking._id)}
               disabled={busy || ridePast || rideLocked}
             >
-              {busy ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               Confirm
             </Button>
           )}
 
           {booking.status === "confirmed" && ride && (
             <Button size="sm" variant="soft" className="h-10" onClick={() => onChat(booking)}>
-              <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
               Chat
             </Button>
           )}
@@ -325,7 +287,6 @@ const BookingCard = ({ booking, isDriver, onConfirm, onCancel, onChat, onViewPro
 
           {isOpen && !rideLocked && (!ridePast || booking.status === "pending") && (
             <Button size="sm" variant="danger" className="h-10" onClick={() => onCancel(booking)} disabled={busy}>
-              <X className="mr-2 h-4 w-4" aria-hidden="true" />
               {isDriver ? (booking.status === "pending" ? "Decline" : "Cancel seat") : "Cancel"}
             </Button>
           )}

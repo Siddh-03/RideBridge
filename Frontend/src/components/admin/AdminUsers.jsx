@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Loader2, Search, Trash2, Shield, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import api from "@/lib/api";
@@ -43,127 +43,115 @@ const AdminUsers = () => {
     if (!window.confirm(`Delete user "${userName}" and all their rides? This cannot be undone.`)) return;
     try {
       await api.delete(`/admin/users/${userId}`);
-      toast({ title: "User Deleted", description: `${userName} has been removed.` });
+      toast({ title: "User deleted", description: `${userName} has been removed.` });
       fetchUsers();
     } catch (error) {
-      toast({ title: "Delete Failed", description: error.response?.data?.message || "Error", variant: "destructive" });
+      toast({ title: "Could not delete", description: error.response?.data?.message || "Error", variant: "destructive" });
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Search & Filters */}
-      <div className="glass-card p-4">
-        <form onSubmit={handleSearch} className="flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email, or mobile..."
-              className="input-field pl-10 w-full"
-            />
-          </div>
+      {/* Search and filters */}
+      <form onSubmit={handleSearch} className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[200px] flex-1 sm:max-w-sm">
+          <label htmlFor="admin-user-search" className="field-label">
+            Search users
+          </label>
+          <input
+            id="admin-user-search"
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Name, email or mobile"
+            className="input-field"
+          />
+        </div>
+        <div>
+          <label htmlFor="admin-user-type" className="field-label">
+            Type
+          </label>
           <select
+            id="admin-user-type"
             value={typeFilter}
             onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
-            className="input-field w-auto cursor-pointer"
+            className="input-field !w-auto"
           >
-            <option value="all">All Types</option>
+            <option value="all">All types</option>
             <option value="driver">Drivers</option>
             <option value="rider">Riders</option>
           </select>
-          <Button type="submit" variant="brand" className="h-[46px] px-5">
-            Search
-          </Button>
-        </form>
-      </div>
+        </div>
+        <Button type="submit" variant="brand" className="px-5">
+          Search
+        </Button>
+      </form>
 
-      {/* Results count */}
-      <p className="text-xs text-slate-400">{total} user{total !== 1 ? "s" : ""} found</p>
+      <p className="tnum text-sm text-soft">{total} user{total !== 1 ? "s" : ""} found</p>
 
       {/* Table */}
-      <div className="glass-card overflow-x-auto">
+      <div className="relative overflow-x-auto">
         {loading ? (
           <div className="flex justify-center py-16">
-            <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand" />
           </div>
         ) : users.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 text-sm">No users found</div>
+          <p className="border-t border-ink py-6 text-[15px] text-soft">No users found</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[56rem] border-collapse text-left text-[15px]">
             <thead>
-              <tr className="border-b border-white/5">
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Name</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Email</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Mobile</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Type</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Aadhaar</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">License</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Rating</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-slate-400">Joined</th>
-                <th className="text-right px-4 py-3 text-xs font-medium text-slate-400">Action</th>
+              <tr className="border-b border-ink text-[13px] text-soft">
+                <th className="py-2 pr-4 font-semibold">Name</th>
+                <th className="py-2 pr-4 font-semibold">Email</th>
+                <th className="py-2 pr-4 font-semibold">Mobile</th>
+                <th className="py-2 pr-4 font-semibold">Type</th>
+                <th className="py-2 pr-4 font-semibold">Aadhaar</th>
+                <th className="py-2 pr-4 font-semibold">Licence</th>
+                <th className="py-2 pr-4 text-right font-semibold">Rating</th>
+                <th className="py-2 pr-4 font-semibold">Joined</th>
+                <th className="py-2 text-right font-semibold">
+                  <span className="sr-only">Action</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user._id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
-                  <td className="px-4 py-3 text-white font-medium">{user.name}</td>
-                  <td className="px-4 py-3 text-slate-300">{user.email}</td>
-                  <td className="px-4 py-3 text-slate-300">{user.mobile}</td>
-                  <td className="px-4 py-3">
-                    <span className={`badge text-xs capitalize ${
-                      user.userType === "driver" ? "badge-teal" : "badge-cyan"
-                    }`}>
-                      {user.userType}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
+                <tr key={user._id} className="border-b border-line hover:bg-surface">
+                  <td className="py-2.5 pr-4 font-semibold text-ink">{user.name}</td>
+                  <td className="py-2.5 pr-4 text-soft">{user.email}</td>
+                  <td className="tnum py-2.5 pr-4 text-soft">{user.mobile}</td>
+                  <td className="py-2.5 pr-4 capitalize text-ink">{user.userType}</td>
+                  <td className="py-2.5 pr-4">
                     {user.aadhar ? (
-                      <div className="flex items-center gap-1">
-                        {user.aadharVerified ? (
-                          <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
-                        ) : (
-                          <Shield className="w-3.5 h-3.5 text-red-400" />
-                        )}
-                        <span className={`text-xs ${user.aadharVerified ? "text-green-400" : "text-red-400"}`}>
-                          {user.aadharVerified ? "Verified" : "Invalid"}
-                        </span>
-                      </div>
+                      <span className={user.aadharVerified ? "font-medium text-brand" : "font-medium text-danger"}>
+                        {user.aadharVerified ? "Verified" : "Invalid"}
+                      </span>
                     ) : (
-                      <span className="text-xs text-slate-600">—</span>
+                      <span className="text-faint">Not given</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="py-2.5 pr-4">
                     {user.license ? (
-                      <div className="flex items-center gap-1">
-                        {user.licenseVerified ? (
-                          <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
-                        ) : (
-                          <Shield className="w-3.5 h-3.5 text-red-400" />
-                        )}
-                        <span className={`text-xs ${user.licenseVerified ? "text-green-400" : "text-red-400"}`}>
-                          {user.licenseVerified ? "Verified" : "Invalid"}
-                        </span>
-                      </div>
+                      <span className={user.licenseVerified ? "font-medium text-brand" : "font-medium text-danger"}>
+                        {user.licenseVerified ? "Verified" : "Invalid"}
+                      </span>
                     ) : (
-                      <span className="text-xs text-slate-600">—</span>
+                      <span className="text-faint">Not given</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-amber-400 font-medium">{user.rating?.toFixed(1) || "—"}</td>
-                  <td className="px-4 py-3 text-slate-400 text-xs">
+                  <td className="tnum py-2.5 pr-4 text-right text-ink">{user.rating?.toFixed(1) || "–"}</td>
+                  <td className="tnum py-2.5 pr-4 text-soft">
                     {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" })}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-slate-400 hover:text-red-400 hover:bg-red-400/10 h-7 w-7 p-0"
+                  <td className="py-2.5 text-right">
+                    <button
+                      type="button"
+                      className="text-sm font-semibold text-danger underline decoration-danger/40 underline-offset-[3px] hover:decoration-danger"
                       onClick={() => handleDelete(user._id, user.name)}
+                      aria-label={`Delete ${user.name}`}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -174,27 +162,15 @@ const AdminUsers = () => {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={page === 1}
-            onClick={() => setPage(p => p - 1)}
-            className="text-slate-400 hover:text-white"
-          >
-            <ChevronLeft className="w-4 h-4" />
+        <div className="flex items-center gap-3">
+          <Button size="sm" variant="quiet" disabled={page === 1} onClick={() => setPage(p => p - 1)}>
+            Previous
           </Button>
-          <span className="text-sm text-slate-400">
+          <span className="tnum text-sm text-soft">
             Page {page} of {totalPages}
           </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={page === totalPages}
-            onClick={() => setPage(p => p + 1)}
-            className="text-slate-400 hover:text-white"
-          >
-            <ChevronRight className="w-4 h-4" />
+          <Button size="sm" variant="quiet" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>
+            Next
           </Button>
         </div>
       )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronRight, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import api from "@/lib/api";
 import { useSocket } from "@/contexts/SocketContext";
 import { useChat } from "@/contexts/ChatContext";
@@ -85,7 +85,6 @@ const Inbox = () => {
   if (conversations.length === 0) {
     return (
       <EmptyState
-        icon={MessageSquare}
         title="No messages yet"
         description="Once a booking is confirmed, you and the other person can chat here to agree on a pickup point."
       />
@@ -93,7 +92,7 @@ const Inbox = () => {
   }
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="rows border-y border-line">
       {conversations.map((convo) => {
         const last = convo.lastMessage;
         const sentByMe = last && String(last.sender) === String(user?._id);
@@ -102,26 +101,26 @@ const Inbox = () => {
             <button
               type="button"
               onClick={() => openChat({ rideId: convo.rideId, recipient: convo.recipient })}
-              className="glass-card flex w-full items-center gap-3.5 p-4 text-left"
+              className="flex w-full items-center gap-3 py-3.5 text-left hover:bg-surface"
             >
               <UserAvatar user={convo.recipient} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="truncate text-sm font-semibold text-white">
+                  <h3 className="truncate text-[15px] font-semibold text-ink">
                     {convo.recipient?.name || "Unknown"}
+                    {convo.ride?.from && (
+                      <span className="font-normal text-soft">
+                        {" "}
+                        · {convo.ride.from.split(",")[0]} to {convo.ride.to?.split(",")[0]}
+                      </span>
+                    )}
                   </h3>
-                  <span className="flex-shrink-0 text-xs text-slate-400">{formatWhen(convo.updatedAt)}</span>
+                  <span className="tnum flex-shrink-0 text-[13px] text-soft">{formatWhen(convo.updatedAt)}</span>
                 </div>
-                {convo.ride?.from && (
-                  <p className="truncate text-xs text-cyan-300/90">
-                    {convo.ride.from.split(",")[0]} → {convo.ride.to?.split(",")[0]}
-                  </p>
-                )}
-                <p className="mt-0.5 truncate text-sm text-slate-400">
+                <p className="mt-0.5 truncate text-[15px] text-soft">
                   {last ? `${sentByMe ? "You: " : ""}${last.body}` : "No messages yet"}
                 </p>
               </div>
-              <ChevronRight className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
             </button>
           </li>
         );

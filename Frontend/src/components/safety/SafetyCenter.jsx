@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Phone, Plus, ShieldCheck, Siren, Trash2, UserPlus } from "lucide-react";
+import { Loader2, Phone, Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import api from "@/lib/api";
@@ -82,52 +82,47 @@ const SafetyCenter = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+    <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[1.2fr_1fr]">
       {/* Trusted contacts */}
-      <section className="glass-card p-5 sm:p-6" aria-labelledby="trusted-contacts-title">
-        <h2 id="trusted-contacts-title" className="flex items-center gap-2 text-lg font-semibold text-white">
-          <UserPlus className="h-5 w-5 text-cyan-300" aria-hidden="true" />
+      <section aria-labelledby="trusted-contacts-title">
+        <h2 id="trusted-contacts-title" className="section-title border-b border-ink pb-2">
           Trusted contacts
         </h2>
-        <p className="mb-5 mt-1 text-sm text-slate-400">
-          Up to {MAX_CONTACTS} people you can call or text in one tap from the SOS screen.
+        <p className="mt-3 text-[15px] text-soft">
+          Up to {MAX_CONTACTS} people you can call or text straight from the SOS screen.
         </p>
 
         {contacts.length > 0 ? (
-          <ul className="mb-5 space-y-2">
+          <ul className="rows mt-3 border-y border-line">
             {contacts.map((contact) => (
-              <li
-                key={contact.phone}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5"
-              >
+              <li key={contact.phone} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{contact.name}</p>
-                  <p className="text-xs text-slate-400">
-                    {contact.relation ? `${contact.relation} · ` : ""}+91 {contact.phone}
+                  <p className="truncate text-[15px] font-semibold text-ink">{contact.name}</p>
+                  <p className="tnum text-sm text-soft">
+                    {contact.relation ? `${contact.relation}, ` : ""}+91 {contact.phone}
                   </p>
                 </div>
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="danger"
-                  className="h-10"
+                  className="text-sm font-semibold text-danger underline decoration-danger/40 underline-offset-[3px] hover:decoration-danger disabled:opacity-50"
                   onClick={() => handleRemove(contact.phone)}
                   disabled={saving}
                   aria-label={`Remove ${contact.name}`}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                  Remove
+                </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mb-5 rounded-xl border border-dashed border-white/15 p-4 text-sm text-slate-300">
+          <p className="mt-3 rounded-lg border border-line bg-surface px-4 py-3 text-[15px] text-soft">
             No trusted contacts yet. Add a family member or friend below.
           </p>
         )}
 
         {contacts.length < MAX_CONTACTS ? (
-          <form onSubmit={handleAdd} noValidate className="space-y-3">
+          <form onSubmit={handleAdd} noValidate className="mt-5 space-y-3">
+            <h3 className="text-base font-bold text-ink">Add a contact</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="contact-name-input" className="field-label">
@@ -148,7 +143,7 @@ const SafetyCenter = () => {
                 </label>
                 <input
                   id="contact-phone-input"
-                  className="input-field"
+                  className="input-field tnum"
                   type="tel"
                   inputMode="numeric"
                   value={draft.phone}
@@ -157,9 +152,9 @@ const SafetyCenter = () => {
                 />
               </div>
             </div>
-            <div>
+            <div className="sm:max-w-[calc(50%-0.375rem)]">
               <label htmlFor="contact-relation-input" className="field-label">
-                Relation <span className="text-slate-400">(optional)</span>
+                Relation <span className="font-normal text-soft">(optional)</span>
               </label>
               <input
                 id="contact-relation-input"
@@ -175,68 +170,57 @@ const SafetyCenter = () => {
                 {error}
               </p>
             )}
-            <Button type="submit" variant="brand" className="h-11" disabled={saving}>
-              {saving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
+            <Button type="submit" variant="brand" disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               Add contact
             </Button>
           </form>
         ) : (
-          <p className="text-sm text-slate-400">
+          <p className="mt-4 text-[15px] text-soft">
             You've added the maximum of {MAX_CONTACTS} contacts. Remove one to add another.
           </p>
         )}
       </section>
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         {/* SOS */}
-        <section className="rounded-2xl border border-red-400/30 bg-red-500/10 p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-            <Siren className="h-5 w-5 text-red-300" aria-hidden="true" />
+        <section className="rounded-lg border border-danger/40 bg-danger-tint p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+            <Siren className="h-5 w-5 text-danger" aria-hidden="true" />
             Emergency SOS
           </h2>
-          <p className="mb-4 mt-1 text-sm leading-relaxed text-red-100/90">
+          <p className="mb-4 mt-1 text-[15px] leading-relaxed text-ink">
             Call 112, reach a trusted contact and alert the RideBridge safety team from one screen.
-            The same button appears on every trip page.
+            The same button is on every trip page.
           </p>
-          <Button
-            type="button"
-            className="h-12 w-full border-0 bg-red-500 text-base font-bold text-white hover:bg-red-600"
-            onClick={() => setSosOpen(true)}
-          >
+          <Button type="button" variant="destructive" size="lg" className="w-full font-bold" onClick={() => setSosOpen(true)}>
             <Phone className="mr-2 h-5 w-5" aria-hidden="true" />
             Open SOS
           </Button>
         </section>
 
         {/* Tips */}
-        <section className="glass-card p-5 sm:p-6">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
-            <ShieldCheck className="h-5 w-5 text-emerald-300" aria-hidden="true" />
-            Before every ride
-          </h2>
-          <ul className="space-y-2.5">
-            {tips.map((tip) => (
-              <li key={tip} className="flex items-start gap-2.5 text-sm text-slate-300">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-400" aria-hidden="true" />
+        <section>
+          <h2 className="section-title border-b border-ink pb-2">Before every ride</h2>
+          <ol className="rows">
+            {tips.map((tip, i) => (
+              <li key={tip} className="flex gap-3 py-2.5 text-[15px] leading-relaxed text-soft">
+                <span className="tnum font-bold text-ink">{i + 1}.</span>
                 {tip}
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
 
         {alerts.length > 0 && (
-          <section className="glass-card p-5 sm:p-6">
-            <h2 className="mb-3 text-base font-semibold text-white">Your SOS alerts</h2>
-            <ul className="space-y-2">
+          <section>
+            <h2 className="section-title border-b border-ink pb-2">Your SOS alerts</h2>
+            <ul className="rows">
               {alerts.map((alert) => (
-                <li key={alert._id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate text-slate-300">
-                    {alert.ride ? `${alert.ride.from.split(",")[0]} → ${alert.ride.to.split(",")[0]}` : "No ride linked"}
-                    <span className="text-slate-400"> · {timeAgo(alert.createdAt)}</span>
+                <li key={alert._id} className="flex items-center justify-between gap-3 py-2.5 text-[15px]">
+                  <span className="min-w-0 truncate text-ink">
+                    {alert.ride ? `${alert.ride.from.split(",")[0]} to ${alert.ride.to.split(",")[0]}` : "No ride linked"}
+                    <span className="text-soft">, {timeAgo(alert.createdAt).toLowerCase()}</span>
                   </span>
                   <span className={`badge ${alert.status === "open" ? "badge-amber" : "badge-green"}`}>
                     {alert.status === "open" ? "Being reviewed" : "Resolved"}

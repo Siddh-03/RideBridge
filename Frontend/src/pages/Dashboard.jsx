@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet";
-import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Car, ClipboardList, Hourglass, Loader2, MessageSquare, ShieldCheck, Star, User } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { bookingsToRides, summariseBookings } from "@/lib/rideUtils";
 import { Button } from "@/components/ui/button";
@@ -19,12 +18,12 @@ import SafetyCenter from "@/components/safety/SafetyCenter";
 import { useSocket } from "@/contexts/SocketContext";
 
 const sections = [
-  { id: "rides", label: "My rides", icon: Car },
-  { id: "bookings", label: "Bookings", icon: ClipboardList },
-  { id: "inbox", label: "Inbox", icon: MessageSquare },
-  { id: "profile", label: "Profile", icon: User },
-  { id: "reviews", label: "Reviews", icon: Star },
-  { id: "safety", label: "Safety", icon: ShieldCheck },
+  { id: "rides", label: "My rides" },
+  { id: "bookings", label: "Bookings" },
+  { id: "inbox", label: "Inbox" },
+  { id: "profile", label: "Profile" },
+  { id: "reviews", label: "Reviews" },
+  { id: "safety", label: "Safety" },
 ];
 
 const sectionIds = sections.map((section) => section.id);
@@ -124,7 +123,7 @@ const Dashboard = () => {
   if (authLoading || !user) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center" role="status">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" />
         <span className="sr-only">Loading your dashboard…</span>
       </div>
     );
@@ -149,41 +148,30 @@ const Dashboard = () => {
         <meta name="description" content="Manage your rides, messages, and profile on RideBridge." />
       </Helmet>
 
-      <div className="container mx-auto max-w-6xl px-4 py-8">
+      <div className="container mx-auto py-8">
         <DashboardHeader user={user} onPrimaryAction={handlePrimaryAction} />
         <DashboardStats rides={rides} bookings={bookings} user={user} loading={dataLoading} />
 
         {/* Requests waiting on the driver are the most time-sensitive thing here */}
         {isDriver && pendingCount > 0 && activeSection !== "bookings" && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="flex items-center gap-2.5 text-sm text-amber-100">
-              <Hourglass className="h-4 w-4 flex-shrink-0 text-amber-300" aria-hidden="true" />
-              <span>
-                <strong className="font-semibold">
-                  {pendingCount} {pendingCount === 1 ? "rider is" : "riders are"} waiting
-                </strong>{" "}
-                for your reply.
-              </span>
+          <div className="mb-6 flex flex-col gap-3 rounded-lg border border-warn-line bg-warn-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[15px] text-ink">
+              <strong className="tnum font-bold">
+                {pendingCount} {pendingCount === 1 ? "rider is" : "riders are"} waiting
+              </strong>{" "}
+              for your reply.
             </p>
-            <Button
-              size="sm"
-              className="bg-amber-400 font-semibold text-slate-950 hover:bg-amber-300"
-              onClick={() => setActiveSection("bookings")}
-            >
+            <Button size="sm" variant="quiet" className="h-10" onClick={() => setActiveSection("bookings")}>
               Review requests
             </Button>
-          </motion.div>
+          </div>
         )}
 
         {/* Section tabs */}
         <div
           role="tablist"
           aria-label="Dashboard sections"
-          className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03] p-1"
+          className="tabbar mb-6"
         >
           {sections.map((section) => {
             const isActive = activeSection === section.id;
@@ -196,20 +184,11 @@ const Dashboard = () => {
                 aria-selected={isActive}
                 aria-controls="dashboard-panel"
                 onClick={() => setActiveSection(section.id)}
-                className={`flex min-h-[2.75rem] flex-shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-cyan-400 text-slate-950"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                }`}
+                className="tab"
               >
-                <section.icon className="h-4 w-4" aria-hidden="true" />
                 {section.label}
                 {count > 0 && (
-                  <span
-                    className={`flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-xs font-semibold ${
-                      isActive ? "bg-slate-950 text-cyan-300" : "bg-amber-400 text-slate-950"
-                    }`}
-                  >
+                  <span className="tnum rounded-sm bg-warn-tint px-1.5 text-[13px] font-bold text-warn">
                     {count}
                     <span className="sr-only"> pending</span>
                   </span>
@@ -220,14 +199,11 @@ const Dashboard = () => {
         </div>
 
         {/* Section content */}
-        <motion.div
+        <div
           key={activeSection}
           id="dashboard-panel"
           role="tabpanel"
           aria-labelledby={`tab-${activeSection}`}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
         >
           {activeSection === "rides" &&
             (dataLoading ? (
@@ -262,7 +238,7 @@ const Dashboard = () => {
           {activeSection === "reviews" && <Reviews />}
 
           {activeSection === "safety" && <SafetyCenter />}
-        </motion.div>
+        </div>
       </div>
     </>
   );

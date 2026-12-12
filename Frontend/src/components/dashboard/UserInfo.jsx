@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, Pencil, ShieldAlert } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/ui/UserAvatar";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
@@ -56,8 +56,8 @@ const UserInfo = () => {
 
   if (userLoading || !user) {
     return (
-      <div className="glass-card flex justify-center p-16" role="status">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
+      <div className="flex justify-center p-16" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" />
         <span className="sr-only">Loading profile…</span>
       </div>
     );
@@ -69,39 +69,36 @@ const UserInfo = () => {
     : null;
 
   return (
-    <form className="glass-card overflow-hidden" onSubmit={handleSave}>
+    <form className="max-w-3xl" onSubmit={handleSave}>
       {/* Identity summary */}
-      <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex min-w-0 items-center gap-4">
+      <div className="flex flex-col gap-4 border-b border-ink pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
           <UserAvatar user={user} size="lg" />
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-white">{user.name}</h2>
-            <p className="text-sm capitalize text-slate-400">
-              {user.userType}
-              {memberSince ? ` · Member since ${memberSince}` : ""}
+            <h2 className="section-title truncate">{user.name}</h2>
+            <p className="text-sm text-soft">
+              <span className="capitalize">{user.userType}</span>
+              {memberSince ? `, member since ${memberSince}` : ""}
             </p>
           </div>
         </div>
         {!isEditing && (
-          <Button type="button" onClick={() => setIsEditing(true)} variant="soft" className="h-10">
-            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Button type="button" onClick={() => setIsEditing(true)} variant="quiet" size="sm" className="h-10">
             Edit profile
           </Button>
         )}
       </div>
 
-      <div className="space-y-8 p-5 sm:p-6">
+      <div className="space-y-8 pt-6">
         <section aria-labelledby="profile-photo-title">
-          <h3 id="profile-photo-title" className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <h3 id="profile-photo-title" className="mb-3 text-base font-bold text-ink">
             Profile photo
           </h3>
           <AvatarUploader />
         </section>
 
         <fieldset>
-          <legend className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
-            Personal details
-          </legend>
+          <legend className="mb-3 text-base font-bold text-ink">Personal details</legend>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <FieldInput
               label="Full name"
@@ -138,7 +135,7 @@ const UserInfo = () => {
               badge={
                 user.aadhar ? (
                   user.aadharVerified ? (
-                    <VerifiedBadge className="px-2 py-0.5 text-[11px]" />
+                    <VerifiedBadge />
                   ) : (
                     <UnverifiedBadge />
                   )
@@ -172,9 +169,7 @@ const UserInfo = () => {
 
         {isDriver && (
           <fieldset>
-            <legend className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
-              Driving &amp; vehicle
-            </legend>
+            <legend className="mb-3 text-base font-bold text-ink">Driving and vehicle</legend>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FieldInput
                 label="Driving licence number"
@@ -186,7 +181,7 @@ const UserInfo = () => {
                 badge={
                   user.license ? (
                     user.licenseVerified ? (
-                      <VerifiedBadge className="px-2 py-0.5 text-[11px]" />
+                      <VerifiedBadge />
                     ) : (
                       <UnverifiedBadge />
                     )
@@ -233,11 +228,11 @@ const UserInfo = () => {
       </div>
 
       {isEditing && (
-        <div className="flex flex-col-reverse gap-2 border-t border-white/10 bg-white/[0.02] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-          <Button type="button" onClick={handleCancel} variant="quiet" className="h-11" disabled={isSaving}>
+        <div className="mt-6 flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row">
+          <Button type="button" onClick={handleCancel} variant="quiet" disabled={isSaving}>
             Cancel
           </Button>
-          <Button type="submit" variant="brand" className="h-11 px-6" disabled={isSaving}>
+          <Button type="submit" variant="brand" className="px-6 sm:order-first" disabled={isSaving}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             Save changes
           </Button>
@@ -248,10 +243,7 @@ const UserInfo = () => {
 };
 
 const UnverifiedBadge = () => (
-  <span className="badge badge-amber px-2 py-0.5 text-[11px]">
-    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-    Not verified
-  </span>
+  <span className="badge badge-amber">Not verified</span>
 );
 
 const FieldInput = ({ label, name, value, onChange, editable, type = "text", hint, badge, ...rest }) => (

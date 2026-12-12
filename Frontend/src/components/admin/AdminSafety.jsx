@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, MapPin, Phone, ShieldCheck, Siren } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import api from "@/lib/api";
@@ -60,7 +60,7 @@ const AdminSafety = () => {
   if (loading) {
     return (
       <div className="flex justify-center py-20" role="status">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" />
         <span className="sr-only">Loading alerts…</span>
       </div>
     );
@@ -68,53 +68,45 @@ const AdminSafety = () => {
 
   if (error) {
     return (
-      <p className="glass-card px-6 py-10 text-center text-slate-300" role="alert">
+      <p className="panel px-6 py-10 text-center text-soft" role="alert">
         We couldn't load the safety alerts. Refresh the page to try again.
       </p>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div
-        className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
-          openCount > 0 ? "border-red-400/30 bg-red-500/10" : "border-emerald-400/30 bg-emerald-400/10"
+    <div className="space-y-5">
+      <p
+        className={`rounded-lg border px-4 py-3 text-[15px] font-semibold ${
+          openCount > 0 ? "border-danger/40 bg-danger-tint text-danger-hover" : "border-line bg-surface text-ink"
         }`}
         role="status"
       >
-        {openCount > 0 ? (
-          <Siren className="h-5 w-5 flex-shrink-0 text-red-300" aria-hidden="true" />
-        ) : (
-          <ShieldCheck className="h-5 w-5 flex-shrink-0 text-emerald-300" aria-hidden="true" />
-        )}
-        <p className="text-sm text-white">
-          {openCount > 0
-            ? `${openCount} open SOS ${openCount === 1 ? "alert needs" : "alerts need"} attention.`
-            : "No open SOS alerts."}
-        </p>
-      </div>
+        {openCount > 0
+          ? `${openCount} open SOS ${openCount === 1 ? "alert needs" : "alerts need"} attention.`
+          : "No open SOS alerts."}
+      </p>
 
       {alerts.length === 0 ? (
-        <p className="glass-card px-6 py-12 text-center text-sm text-slate-400">
-          No SOS alerts have been raised yet.
-        </p>
+        <p className="text-[15px] text-soft">No SOS alerts have been raised yet.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {alerts.map((alert) => {
             const isOpen = alert.status === "open";
             const hasLocation = alert.location?.lat !== undefined && alert.location?.lat !== null;
             return (
-              <li key={alert._id} className={`glass-card p-5 ${isOpen ? "border-red-400/30" : ""}`}>
+              <li
+                key={alert._id}
+                className={`rounded-lg border bg-white p-4 sm:p-5 ${isOpen ? "border-danger border-l-4" : "border-line"}`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-base font-semibold text-white">
-                      {alert.user?.name || "Deleted user"}{" "}
-                      <span className="text-sm font-normal capitalize text-slate-400">
-                        · {alert.user?.userType || "member"}
-                      </span>
+                    <p className="text-base font-bold text-ink">
+                      {alert.user?.name || "Deleted user"}
+                      <span className="font-normal capitalize text-soft">, {alert.user?.userType || "member"}</span>
                     </p>
-                    <p className="text-xs text-slate-400">
-                      Raised {timeAgo(alert.createdAt)} ·{" "}
+                    <p className="tnum text-sm text-soft">
+                      Raised {timeAgo(alert.createdAt).toLowerCase()},{" "}
                       {new Date(alert.createdAt).toLocaleString("en-IN", {
                         day: "numeric",
                         month: "short",
@@ -128,47 +120,45 @@ const AdminSafety = () => {
                   </span>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-3 border-t border-line pt-3 text-[15px] sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-slate-400">Contact</dt>
-                    <dd className="mt-0.5">
+                    <dt className="text-sm text-soft">Contact</dt>
+                    <dd className="tnum">
                       {alert.user?.mobile ? (
-                        <a href={`tel:+91${alert.user.mobile}`} className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200">
-                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        <a href={`tel:+91${alert.user.mobile}`} className="text-link">
                           +91 {alert.user.mobile}
                         </a>
                       ) : (
-                        <span className="text-slate-300">Unknown</span>
+                        <span className="text-soft">Unknown</span>
                       )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-slate-400">Location</dt>
-                    <dd className="mt-0.5">
+                    <dt className="text-sm text-soft">Location</dt>
+                    <dd className="tnum">
                       {hasLocation ? (
                         <a
                           href={`https://www.openstreetmap.org/?mlat=${alert.location.lat}&mlon=${alert.location.lng}#map=16/${alert.location.lat}/${alert.location.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-cyan-200"
+                          className="text-link"
                         >
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           {alert.location.lat.toFixed(5)}, {alert.location.lng.toFixed(5)}
                           {alert.location.accuracy ? ` (±${alert.location.accuracy} m)` : ""}
                         </a>
                       ) : (
-                        <span className="text-slate-300">Not shared</span>
+                        <span className="text-soft">Not shared</span>
                       )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-slate-400">Ride</dt>
-                    <dd className="mt-0.5 text-slate-200">
+                    <dt className="text-sm text-soft">Ride</dt>
+                    <dd className="text-ink">
                       {alert.ride ? (
                         <>
-                          {alert.ride.from} → {alert.ride.to}
-                          <span className="block text-xs text-slate-400">
-                            {formatRideDate(alert.ride.date)} · {formatRideTime(alert.ride.time)} · Driver:{" "}
+                          {alert.ride.from} to {alert.ride.to}
+                          <span className="tnum block text-sm text-soft">
+                            {formatRideDate(alert.ride.date)}, {formatRideTime(alert.ride.time)}. Driver:{" "}
                             {alert.ride.driver?.name || "unknown"}
                             {alert.ride.driver?.mobile ? ` (+91 ${alert.ride.driver.mobile})` : ""}
                           </span>
@@ -179,13 +169,13 @@ const AdminSafety = () => {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-slate-400">Trusted contacts</dt>
-                    <dd className="mt-0.5 text-slate-200">
+                    <dt className="text-sm text-soft">Trusted contacts</dt>
+                    <dd className="tnum text-ink">
                       {alert.user?.emergencyContacts?.length > 0
                         ? alert.user.emergencyContacts.map((contact) => (
                             <span key={contact.phone} className="block">
                               {contact.name}
-                              {contact.relation ? ` (${contact.relation})` : ""} · +91 {contact.phone}
+                              {contact.relation ? ` (${contact.relation})` : ""}, +91 {contact.phone}
                             </span>
                           ))
                         : "None saved"}
@@ -194,11 +184,11 @@ const AdminSafety = () => {
                 </dl>
 
                 {alert.message && (
-                  <p className="mt-3 rounded-lg bg-white/[0.04] p-3 text-sm text-slate-200">“{alert.message}”</p>
+                  <p className="mt-3 border-l-2 border-ink pl-3 text-[15px] text-ink">“{alert.message}”</p>
                 )}
 
                 {isOpen ? (
-                  <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4 sm:flex-row">
+                  <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 sm:flex-row">
                     <label htmlFor={`note-${alert._id}`} className="sr-only">
                       Resolution note
                     </label>
@@ -210,25 +200,16 @@ const AdminSafety = () => {
                       value={notes[alert._id] || ""}
                       onChange={(e) => setNotes((prev) => ({ ...prev, [alert._id]: e.target.value }))}
                     />
-                    <Button
-                      variant="brand"
-                      className="h-[46px]"
-                      onClick={() => resolve(alert._id)}
-                      disabled={resolving === alert._id}
-                    >
-                      {resolving === alert._id ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                      )}
+                    <Button variant="brand" onClick={() => resolve(alert._id)} disabled={resolving === alert._id}>
+                      {resolving === alert._id && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                       Mark resolved
                     </Button>
                   </div>
                 ) : (
-                  <p className="mt-4 border-t border-white/10 pt-3 text-xs text-slate-400">
-                    Resolved {alert.resolvedAt ? timeAgo(alert.resolvedAt) : ""}
+                  <p className="mt-3 border-t border-line pt-3 text-sm text-soft">
+                    Resolved {alert.resolvedAt ? timeAgo(alert.resolvedAt).toLowerCase() : ""}
                     {alert.resolvedBy?.name ? ` by ${alert.resolvedBy.name}` : ""}
-                    {alert.resolutionNote ? ` — ${alert.resolutionNote}` : ""}
+                    {alert.resolutionNote ? `. Note: ${alert.resolutionNote}` : ""}
                   </p>
                 )}
               </li>

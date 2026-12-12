@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "@/lib/api";
 import { toast } from "@/components/ui/use-toast";
+import { tidyTitle } from "@/lib/text";
 import { useAuth } from "./AuthContext";
 import { useSocket } from "./SocketContext";
 
@@ -62,7 +63,7 @@ export const NotificationProvider = ({ children }) => {
       setNotifications((prev) =>
         prev.some((n) => n._id === notification._id) ? prev : [notification, ...prev].slice(0, 30)
       );
-      toast({ title: notification.title, description: notification.message });
+      toast({ title: tidyTitle(notification.title), description: notification.message });
     };
     socket.on("notification", onNotification);
     return () => socket.off("notification", onNotification);

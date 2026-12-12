@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Camera, Loader2, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import UserAvatar from "@/components/ui/UserAvatar";
@@ -103,28 +103,23 @@ const AvatarUploader = () => {
           <Button
             type="button"
             size="sm"
-            variant="soft"
+            variant="quiet"
             className="h-10"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
           >
-            {busy ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             {hasPhoto ? "Change photo" : "Add a photo"}
           </Button>
           {hasPhoto && (
             <Button
               type="button"
               size="sm"
-              variant="quiet"
-              className="h-10"
+              variant="ghost"
+              className="h-10 text-soft hover:text-ink"
               disabled={busy}
               onClick={handleRemove}
             >
-              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
               Remove
             </Button>
           )}

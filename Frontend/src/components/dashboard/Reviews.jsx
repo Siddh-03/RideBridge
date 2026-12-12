@@ -10,7 +10,7 @@ export const StarRating = ({ rating = 0, size = "h-4 w-4" }) => (
     {[...Array(5)].map((_, i) => (
       <Star
         key={i}
-        className={`${size} ${i < Math.round(rating) ? "fill-current text-amber-400" : "text-slate-600"}`}
+        className={`${size} ${i < Math.round(rating) ? "fill-current text-[#d99a00]" : "text-[#c3cbc6]"}`}
         aria-hidden="true"
       />
     ))}
@@ -18,13 +18,13 @@ export const StarRating = ({ rating = 0, size = "h-4 w-4" }) => (
 );
 
 const ReviewCard = ({ review }) => (
-  <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-    <div className="mb-2 flex items-center justify-between gap-3">
+  <li className="py-4">
+    <div className="mb-1.5 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
         <UserAvatar user={review?.reviewer} size="sm" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-white">{review?.reviewer?.name || "RideBridge user"}</p>
-          <p className="text-xs text-slate-400">
+          <p className="truncate text-[15px] font-semibold text-ink">{review?.reviewer?.name || "RideBridge user"}</p>
+          <p className="tnum text-[13px] text-soft">
             {review?.createdAt
               ? new Date(review.createdAt).toLocaleDateString("en-IN", {
                   day: "numeric",
@@ -37,7 +37,7 @@ const ReviewCard = ({ review }) => (
       </div>
       <StarRating rating={review?.rating || 0} />
     </div>
-    {review?.comment && <p className="text-sm leading-relaxed text-slate-300">{review.comment}</p>}
+    {review?.comment && <p className="text-[15px] leading-relaxed text-ink">{review.comment}</p>}
   </li>
 );
 
@@ -73,7 +73,7 @@ const Reviews = () => {
 
   if (loading) {
     return (
-      <div className="glass-card space-y-4 p-6" role="status">
+      <div className="space-y-4" role="status">
         <span className="sr-only">Loading reviews…</span>
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-20 w-full" />
@@ -89,42 +89,39 @@ const Reviews = () => {
   }));
 
   return (
-    <div className="glass-card p-5 sm:p-6">
-      <h2 className="mb-5 text-lg font-semibold text-white">Reviews &amp; ratings</h2>
+    <div>
+      <h2 className="section-title border-b border-ink pb-2">Reviews and ratings</h2>
 
       {error ? (
-        <p className="py-6 text-center text-sm text-slate-400">
+        <p className="py-5 text-[15px] text-soft">
           We couldn't load your reviews right now. Please try again later.
         </p>
       ) : reviewCount === 0 ? (
-        <div className="py-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
-            <Star className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <p className="font-semibold text-white">No reviews yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-400">
+        <div className="py-5">
+          <p className="font-semibold text-ink">No reviews yet</p>
+          <p className="mt-1 max-w-md text-[15px] leading-relaxed text-soft">
             After a shared trip, the people you travelled with can rate the ride. Their reviews appear here.
           </p>
         </div>
       ) : (
         <>
-          <div className="mb-6 flex flex-col gap-6 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center">
-            <div className="text-center sm:w-40">
-              <p className="font-display text-5xl font-extrabold text-white">{averageRating.toFixed(1)}</p>
-              <div className="mt-2 flex justify-center">
+          <div className="flex flex-col gap-6 border-b border-line py-5 sm:flex-row sm:items-center">
+            <div className="sm:w-40">
+              <p className="tnum text-4xl font-bold leading-none text-ink">{averageRating.toFixed(1)}</p>
+              <div className="mt-2">
                 <StarRating rating={averageRating} />
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">
+              <p className="tnum mt-1 text-sm text-soft">
                 {reviewCount} review{reviewCount !== 1 ? "s" : ""}
               </p>
             </div>
-            <ul className="flex-1 space-y-1.5" aria-label="Rating breakdown">
+            <ul className="max-w-md flex-1 space-y-1.5" aria-label="Rating breakdown">
               {distribution.map(({ stars, count }) => (
-                <li key={stars} className="flex items-center gap-3 text-xs text-slate-300">
+                <li key={stars} className="tnum flex items-center gap-3 text-[13px] text-soft">
                   <span className="w-10 flex-shrink-0">{stars} star</span>
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <span className="h-2 flex-1 overflow-hidden rounded-sm bg-surface">
                     <span
-                      className="block h-full rounded-full bg-amber-400"
+                      className="block h-full bg-ink"
                       style={{ width: `${reviews.length ? (count / reviews.length) * 100 : 0}%` }}
                     />
                   </span>
@@ -134,7 +131,7 @@ const Reviews = () => {
             </ul>
           </div>
 
-          <ul className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+          <ul className="rows">
             {reviews.map((review) => (
               <ReviewCard key={review._id} review={review} />
             ))}

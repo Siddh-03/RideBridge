@@ -1,24 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Ban,
-  CalendarDays,
-  Car,
-  Check,
-  Clock,
-  Hourglass,
-  Loader2,
-  MessageCircle,
-  Navigation,
-  Pencil,
-  Play,
-  Search,
-  Star,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { Loader2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,7 +12,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import EmptyState from "@/components/ui/EmptyState";
 import UserAvatar from "@/components/ui/UserAvatar";
-import { RouteStops, SeatsBadge, VehicleBadge } from "@/components/rides/RideCard";
+import { RouteStops, SeatsBadge, vehicleLabel } from "@/components/rides/RideCard";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
 import {
@@ -89,18 +71,18 @@ export const ReviewDialog = ({ ride, onClose, onSubmitted }) => {
 
   return (
     <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl border-white/10 bg-[#0f1729] text-white">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-left text-lg text-white">Rate your ride</DialogTitle>
-          <DialogDescription className="text-left text-sm text-slate-400">
-            {ride.from} → {ride.to} · {formatRideDate(ride.date)} with {revieweeName}
+          <DialogTitle>Rate your ride</DialogTitle>
+          <DialogDescription>
+            {ride.from} to {ride.to}, {formatRideDate(ride.date)}, with {revieweeName}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <fieldset className="text-center">
-            <legend className="mx-auto mb-3 text-sm text-slate-300">How was your experience?</legend>
-            <div className="flex items-center justify-center gap-1">
+          <fieldset>
+            <legend className="field-label">How was the ride?</legend>
+            <div className="-ml-1.5 flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -110,39 +92,39 @@ export const ReviewDialog = ({ ride, onClose, onSubmitted }) => {
                   onMouseEnter={() => setHoveredRating(star)}
                   onMouseLeave={() => setHoveredRating(0)}
                   onClick={() => setRating(star)}
-                  className="rounded-lg p-1.5 transition-transform hover:scale-110"
+                  className="rounded-md p-1.5"
                 >
                   <Star
-                    className={`h-9 w-9 transition-colors ${
-                      star <= (hoveredRating || rating) ? "fill-current text-amber-400" : "text-slate-600"
+                    className={`h-8 w-8 ${
+                      star <= (hoveredRating || rating) ? "fill-current text-[#d99a00]" : "text-[#c3cbc6]"
                     }`}
                     aria-hidden="true"
                   />
                 </button>
               ))}
             </div>
-            <p className="mt-2 h-4 text-xs text-slate-300" aria-live="polite">
+            <p className="mt-1 h-5 text-sm text-soft" aria-live="polite">
               {ratingWords[hoveredRating || rating]}
             </p>
           </fieldset>
 
           <div>
             <label htmlFor="review-comment" className="field-label">
-              Comment <span className="text-slate-400">(optional)</span>
+              Comment <span className="text-soft">(optional)</span>
             </label>
             <textarea
               id="review-comment"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Punctual? Safe driving? Share what stood out."
+              placeholder="Was the driver on time? Did you feel safe?"
               rows={3}
               maxLength={500}
               className="input-field resize-none"
             />
-            <p className="field-hint text-right">{comment.length}/500</p>
+            <p className="field-hint tnum text-right">{comment.length}/500</p>
           </div>
 
-          <Button type="submit" variant="brand" disabled={rating === 0 || submitting} className="h-11 w-full">
+          <Button type="submit" variant="brand" disabled={rating === 0 || submitting} className="w-full">
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             {submitting ? "Submitting…" : "Submit review"}
           </Button>
@@ -152,7 +134,7 @@ export const ReviewDialog = ({ ride, onClose, onSubmitted }) => {
   );
 };
 
-// ========== RIDE CARD ==========
+// ========== RIDE ROW ==========
 const DashboardRideCard = ({
   ride,
   userType,
@@ -172,152 +154,118 @@ const DashboardRideCard = ({
   const driverName = ride.driver?.name || ride.driverName;
   const driverRating = ride.driver?.rating ?? ride.driverRating;
 
+  // One status label per row, the most useful one first
+  let status = null;
+  if (stage === "ongoing") status = <span className="badge badge-green">On the way</span>;
+  else if (stage === "cancelled") status = <span className="badge badge-red">Ride cancelled</span>;
+  else if (isDriver && stage === "completed") status = <span className="badge">Completed</span>;
+  else if (isDriver && !isPast && counts?.pending > 0)
+    status = <span className="badge badge-amber">{counts.pending} waiting</span>;
+  else if (!isDriver)
+    status = isConfirmed ? (
+      <span className="badge badge-green">{isPast ? "Travelled" : "Seat confirmed"}</span>
+    ) : (
+      <span className="badge badge-amber">{isPast ? "Never confirmed" : "Waiting for driver"}</span>
+    );
+
+  const details = [
+    `${formatINR(ride.price)} per seat`,
+    vehicleLabel(ride.vehicleType),
+    isDriver && counts?.confirmed > 0 ? `${counts.confirmed} confirmed` : "",
+  ].filter(Boolean);
+
+  const linkButton = "text-link text-sm";
+
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="glass-card p-5"
+    <article
+      className="grid grid-cols-1 gap-x-5 gap-y-3 py-5 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:items-start"
       aria-label={`Ride from ${ride.from} to ${ride.to}`}
     >
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0 flex-1">
-          <RouteStops from={ride.from} to={ride.to} time={ride.time} />
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="badge">
-              <CalendarDays className="h-3 w-3" aria-hidden="true" />
-              {formatRideDate(ride.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-            </span>
-            <span className="badge">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              {formatRideTime(ride.time)}
-            </span>
-            <span className="badge badge-teal">{formatINR(ride.price)} per seat</span>
-            <VehicleBadge type={ride.vehicleType} />
-
-            {stage === "ongoing" && (
-              <span className="badge badge-green">
-                <Navigation className="h-3 w-3" aria-hidden="true" />
-                On the way
-              </span>
-            )}
-            {stage === "cancelled" && (
-              <span className="badge badge-red">
-                <Ban className="h-3 w-3" aria-hidden="true" />
-                Ride cancelled
-              </span>
-            )}
-
-            {isDriver && isEditable && <SeatsBadge seats={ride.availableSeats} />}
-            {isDriver && counts?.confirmed > 0 && (
-              <span className="badge badge-green">
-                <Users className="h-3 w-3" aria-hidden="true" />
-                {counts.confirmed} confirmed
-              </span>
-            )}
-            {isDriver && !isPast && counts?.pending > 0 && (
-              <span className="badge badge-amber">
-                <Hourglass className="h-3 w-3" aria-hidden="true" />
-                {counts.pending} waiting
-              </span>
-            )}
-
-            {!isDriver &&
-              stage !== "cancelled" &&
-              (isConfirmed ? (
-                <span className="badge badge-green">
-                  <Check className="h-3 w-3" aria-hidden="true" />
-                  {isPast ? "Travelled" : "Seat confirmed"}
-                </span>
-              ) : (
-                <span className="badge badge-amber">
-                  <Hourglass className="h-3 w-3" aria-hidden="true" />
-                  {isPast ? "Never confirmed" : "Waiting for driver"}
-                </span>
-              ))}
-          </div>
-
-          {!isDriver && driverName && (
-            <div className="mt-4 flex items-center gap-2.5">
-              <UserAvatar user={ride.driver} name={driverName} size="sm" />
-              <span className="text-sm text-slate-200">{driverName}</span>
-              {typeof driverRating === "number" && (
-                <span className="flex items-center gap-1 text-xs text-slate-300">
-                  <Star className="h-3 w-3 fill-current text-amber-400" aria-hidden="true" />
-                  {driverRating.toFixed(1)}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch">
-          {isDriver && canStartRide(ride) && (
-            <Button asChild size="sm" variant="brand" className="h-10">
-              <Link to={`/rides/${ride._id}`}>
-                <Play className="mr-2 h-4 w-4" aria-hidden="true" />
-                Start ride
-              </Link>
-            </Button>
-          )}
-          <Button asChild size="sm" variant={stage === "ongoing" ? "brand" : "soft"} className="h-10">
-            <Link to={`/rides/${ride._id}`}>
-              {stage === "ongoing" ? "Track trip" : "View trip"}
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-
-          {isDriver && isEditable && (
-            <>
-              <Button size="sm" variant="quiet" className="h-10" onClick={() => onEdit(ride)}>
-                <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-                Edit
-              </Button>
-              <Button size="sm" variant="danger" className="h-10" onClick={() => onDelete(ride)}>
-                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                Delete
-              </Button>
-            </>
-          )}
-
-          {isDriver && stage === "completed" && <span className="badge badge-teal">Completed</span>}
-
-          {!isDriver && isEditable && (
-            <>
-              {isConfirmed && (
-                <Button size="sm" variant="soft" className="h-10" onClick={() => onChat(ride)}>
-                  <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Chat
-                </Button>
-              )}
-              <Button size="sm" variant="danger" className="h-10" onClick={() => onCancelBooking(ride)}>
-                {isConfirmed ? "Cancel booking" : "Withdraw request"}
-              </Button>
-            </>
-          )}
-
-          {!isDriver &&
-            isPast &&
-            stage !== "cancelled" &&
-            isConfirmed &&
-            (reviewed ? (
-              <span className="badge badge-teal">
-                <Star className="h-3 w-3 fill-current" aria-hidden="true" /> Reviewed
-              </span>
-            ) : (
-              <Button
-                size="sm"
-                className="h-10 border border-amber-400/30 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
-                onClick={() => onRate(ride)}
-              >
-                <Star className="mr-2 h-4 w-4" aria-hidden="true" />
-                Rate driver
-              </Button>
-            ))}
-        </div>
+      <div>
+        <p className="tnum text-xl font-bold leading-tight text-ink">{formatRideTime(ride.time)}</p>
+        <p className="tnum text-sm text-soft">
+          {formatRideDate(ride.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+        </p>
       </div>
-    </motion.article>
+
+      <div className="min-w-0">
+        <RouteStops from={ride.from} to={ride.to} />
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[21px]">
+          <span className="tnum text-sm text-soft">{details.join(" · ")}</span>
+          {status}
+          {isDriver && isEditable && <SeatsBadge seats={ride.availableSeats} />}
+        </div>
+
+        {!isDriver && driverName && (
+          <div className="mt-2.5 flex items-center gap-2 pl-[21px]">
+            <UserAvatar user={ride.driver} name={driverName} size="xs" />
+            <span className="text-sm font-medium text-ink">{driverName}</span>
+            {typeof driverRating === "number" && (
+              <span className="tnum flex items-center gap-1 text-[13px] text-soft">
+                <Star className="h-3.5 w-3.5 fill-current text-[#d99a00]" aria-hidden="true" />
+                {driverRating.toFixed(1)}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:max-w-[17rem] md:justify-end">
+        {isDriver && canStartRide(ride) && (
+          <Button asChild size="sm" variant="brand" className="h-10">
+            <Link to={`/rides/${ride._id}`}>Start ride</Link>
+          </Button>
+        )}
+        <Button asChild size="sm" variant={stage === "ongoing" ? "brand" : "quiet"} className="h-10">
+          <Link to={`/rides/${ride._id}`}>{stage === "ongoing" ? "Track trip" : "View trip"}</Link>
+        </Button>
+
+        {isDriver && isEditable && (
+          <>
+            <button type="button" className={linkButton} onClick={() => onEdit(ride)}>
+              Edit
+            </button>
+            <button
+              type="button"
+              className="text-sm font-semibold text-danger underline decoration-danger/40 underline-offset-[3px] hover:decoration-danger"
+              onClick={() => onDelete(ride)}
+            >
+              Delete
+            </button>
+          </>
+        )}
+
+        {!isDriver && isEditable && (
+          <>
+            {isConfirmed && (
+              <button type="button" className={linkButton} onClick={() => onChat(ride)}>
+                Chat
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-sm font-semibold text-danger underline decoration-danger/40 underline-offset-[3px] hover:decoration-danger"
+              onClick={() => onCancelBooking(ride)}
+            >
+              {isConfirmed ? "Cancel booking" : "Withdraw request"}
+            </button>
+          </>
+        )}
+
+        {!isDriver &&
+          isPast &&
+          stage !== "cancelled" &&
+          isConfirmed &&
+          (reviewed ? (
+            <span className="text-sm text-soft">Reviewed</span>
+          ) : (
+            <Button size="sm" variant="soft" className="h-10" onClick={() => onRate(ride)}>
+              Rate driver
+            </Button>
+          ))}
+      </div>
+    </article>
   );
 };
 
@@ -357,7 +305,6 @@ const RideList = ({
     if (type === "past") {
       return (
         <EmptyState
-          icon={Clock}
           title="No past rides yet"
           description="Rides you have completed will be listed here."
         />
@@ -365,9 +312,8 @@ const RideList = ({
     }
     return isDriver ? (
       <EmptyState
-        icon={Car}
         title="You have no upcoming rides"
-        description="Post the next trip you're making and let riders request a seat."
+        description="Post the next trip you are making and riders on that route can request a seat."
         action={
           <Button variant="brand" onClick={onPostRide}>
             Post a ride
@@ -376,9 +322,8 @@ const RideList = ({
       />
     ) : (
       <EmptyState
-        icon={Search}
         title="No upcoming rides"
-        description="Search your route and request a seat — your requests and bookings show up here."
+        description="Search your route and request a seat. Your requests and bookings show up here."
         action={
           <Button asChild variant="brand">
             <Link to="/search">Find a ride</Link>
@@ -390,7 +335,7 @@ const RideList = ({
 
   return (
     <>
-      <div className="space-y-3">
+      <div className="rows border-y border-line">
         {rides.map((ride) => (
           <DashboardRideCard
             key={ride.bookingId || ride._id}

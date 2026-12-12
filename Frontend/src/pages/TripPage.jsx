@@ -1,34 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Ban,
-  CalendarDays,
-  Check,
-  Clock,
-  Flag,
-  Loader2,
-  MapPinOff,
-  MessageCircle,
-  Navigation,
-  Phone,
-  Play,
-  Route,
-  Send,
-  Share2,
-  Siren,
-  Star,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, Check, Loader2, Phone, Share2, Siren, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import UserAvatar from "@/components/ui/UserAvatar";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
-import { RouteStops, SeatsBadge, VehicleBadge } from "@/components/rides/RideCard";
+import { RouteStops, SeatsBadge, VehicleBadge, vehicleLabel } from "@/components/rides/RideCard";
 import { ReviewDialog } from "@/components/dashboard/RideList";
 import SosDialog from "@/components/safety/SosDialog";
 import PublicProfileDialog from "@/components/profile/PublicProfileDialog";
@@ -47,11 +27,11 @@ import {
 } from "@/lib/rideUtils";
 
 const stageBadges = {
-  upcoming: { className: "badge-cyan", label: "Scheduled", icon: CalendarDays },
-  ongoing: { className: "badge-green", label: "On the way", icon: Navigation },
-  completed: { className: "badge-teal", label: "Completed", icon: Flag },
-  cancelled: { className: "badge-red", label: "Cancelled", icon: Ban },
-  expired: { className: "badge-amber", label: "Not started", icon: Clock },
+  upcoming: { className: "", label: "Scheduled" },
+  ongoing: { className: "badge-green", label: "On the way" },
+  completed: { className: "badge-green", label: "Completed" },
+  cancelled: { className: "badge-red", label: "Cancelled" },
+  expired: { className: "badge-amber", label: "Not started" },
 };
 
 const formatStamp = (value) =>
@@ -169,20 +149,19 @@ const TripPage = () => {
 
   if (authLoading || !user || loading) {
     return (
-      <div className="container mx-auto max-w-4xl space-y-4 px-4 py-10" role="status">
+      <div className="container mx-auto space-y-4 py-10" role="status">
         <span className="sr-only">Loading trip…</span>
         <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-44 w-full rounded-2xl" />
-        <Skeleton className="h-56 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full max-w-2xl" />
+        <Skeleton className="h-40 w-full max-w-2xl" />
       </div>
     );
   }
 
   if (notFound || !trip) {
     return (
-      <div className="container mx-auto max-w-2xl px-4 py-16">
+      <div className="container mx-auto max-w-2xl py-16">
         <EmptyState
-          icon={MapPinOff}
           title="We couldn't find this trip"
           description="The ride may have been removed by the driver, or the link is incorrect."
           action={
@@ -204,7 +183,6 @@ const TripPage = () => {
   const driver = ride.driver;
   const stage = getRideStage(ride);
   const badge = stageBadges[stage];
-  const BadgeIcon = badge.icon;
   const isDriver = role === "driver";
   const hasSeat = booking && ["confirmed", "completed"].includes(booking.status);
   const isParticipant = isDriver || (booking && booking.status !== "cancelled");
@@ -300,110 +278,112 @@ const TripPage = () => {
         <title>{`${ride.from.split(",")[0]} to ${ride.to.split(",")[0]} - RideBridge`}</title>
       </Helmet>
 
-      <div className="container mx-auto max-w-4xl px-4 py-8">
-        <Link
-          to="/dashboard"
-          className="mb-5 inline-flex items-center gap-1.5 rounded-md text-sm text-slate-300 hover:text-white"
-        >
+      <div className="container mx-auto py-6 md:py-8">
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-soft hover:text-ink">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to dashboard
         </Link>
 
         {/* Live banner while the ride is in progress */}
         {stage === "ongoing" && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-5 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3"
-            role="status"
-          >
-            <span className="relative flex h-3 w-3 flex-shrink-0">
-              <span className="pulse-soft absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
-            </span>
-            <p className="text-sm text-emerald-100">
-              <strong className="font-semibold">This ride is in progress.</strong>{" "}
-              {isDriver ? "Mark it complete when everyone has arrived." : "Have a safe trip — SOS is one tap away below."}
-            </p>
-          </motion.div>
+          <div className="mt-4 rounded-lg bg-brand px-4 py-3 text-[15px] text-white" role="status">
+            <strong className="font-bold">This ride is in progress.</strong>{" "}
+            {isDriver ? "Mark it complete when everyone has arrived." : "Have a safe trip. The SOS button is on this page if you need it."}
+          </div>
         )}
 
         {stage === "cancelled" && (
-          <div className="mb-5 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-100" role="status">
+          <div className="mt-4 rounded-lg border border-danger/40 bg-danger-tint px-4 py-3 text-[15px] font-medium text-danger-hover" role="status">
             This ride was cancelled by the driver{ride.cancelledAt ? ` on ${formatStamp(ride.cancelledAt)}` : ""}.
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_0.75fr]">
-          <div className="space-y-6">
-            {/* Trip summary */}
-            <section className="glass-card p-5 sm:p-6" aria-label="Trip summary">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-bold text-white sm:text-2xl">Trip details</h1>
-                <span className={`badge ${badge.className}`}>
-                  <BadgeIcon className="h-3 w-3" aria-hidden="true" />
-                  {badge.label}
-                </span>
-              </div>
+        {/* Trip summary */}
+        <section className="mt-5" aria-label="Trip summary">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="page-title">Trip details</h1>
+            <span className={`badge ${badge.className}`}>{badge.label}</span>
+          </div>
+          <p className="tnum mt-1 text-[17px] text-ink">
+            {formatRideDate(ride.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })},{" "}
+            <span className="font-bold">{formatRideTime(ride.time)}</span>
+          </p>
 
-              <RouteStops from={ride.from} to={ride.to} time={ride.time} />
+          <div className="mt-4 max-w-2xl">
+            <RouteStops from={ride.from} to={ride.to} />
+          </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                <span className="badge">
-                  <CalendarDays className="h-3 w-3" aria-hidden="true" />
-                  {formatRideDate(ride.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-                </span>
-                <span className="badge">
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  {formatRideTime(ride.time)}
-                </span>
-                <span className="badge badge-teal">{formatINR(ride.price)} per seat</span>
-                <VehicleBadge type={ride.vehicleType} />
-                {ride.distanceKm > 0 && (
-                  <span className="badge">
-                    <Route className="h-3 w-3" aria-hidden="true" />≈ {ride.distanceKm} km
-                  </span>
+          <dl className="mt-5 grid grid-cols-2 border-y border-line sm:grid-cols-4">
+            <div className="py-3 pr-3">
+              <dt className="text-sm text-soft">Price per seat</dt>
+              <dd className="mt-0.5">
+                <span className="tnum rounded-sm bg-sun px-1.5 text-lg font-bold text-ink">{formatINR(ride.price)}</span>
+              </dd>
+            </div>
+            <div className="border-l border-line px-3 py-3">
+              <dt className="text-sm text-soft">Vehicle</dt>
+              <dd className="mt-0.5 text-lg font-bold text-ink">{vehicleLabel(ride.vehicleType) || "Not given"}</dd>
+            </div>
+            <div className="py-3 pr-3 max-sm:border-t max-sm:border-line sm:border-l sm:border-line sm:px-3">
+              <dt className="text-sm text-soft">Distance</dt>
+              <dd className="tnum mt-0.5 text-lg font-bold text-ink">
+                {ride.distanceKm > 0 ? `about ${ride.distanceKm} km` : "Not given"}
+              </dd>
+            </div>
+            <div className="border-l border-line px-3 py-3 max-sm:border-t">
+              <dt className="text-sm text-soft">Seats left</dt>
+              <dd className="mt-0.5 flex min-h-[1.75rem] items-center">
+                {stage === "upcoming" ? (
+                  ride.availableSeats > 2 ? (
+                    <span className="tnum text-lg font-bold text-ink">{ride.availableSeats}</span>
+                  ) : (
+                    <SeatsBadge seats={ride.availableSeats} />
+                  )
+                ) : (
+                  <span className="text-lg font-bold text-soft">Closed</span>
                 )}
-                {stage === "upcoming" && <SeatsBadge seats={ride.availableSeats} />}
-              </div>
-            </section>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
+        <div className="mt-8 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[1.5fr_1fr]">
+          <div className="space-y-10">
             {/* Status timeline */}
-            <section className="glass-card p-5 sm:p-6" aria-labelledby="trip-status-title">
-              <h2 id="trip-status-title" className="mb-5 text-lg font-semibold text-white">
+            <section aria-labelledby="trip-status-title">
+              <h2 id="trip-status-title" className="section-title border-b border-ink pb-2">
                 Trip status
               </h2>
-              <ol className="space-y-0">
+              <ol className="mt-4">
                 {steps.map((step, index) => (
-                  <li key={step.label} className="flex gap-4">
+                  <li key={step.label} className="flex gap-3.5">
                     <div className="flex flex-col items-center">
                       <span
-                        className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border-2 ${
-                          step.done
-                            ? "border-cyan-400 bg-cyan-400 text-slate-950"
-                            : "border-white/20 bg-transparent text-slate-400"
-                        } ${step.current ? "ring-4 ring-cyan-400/25" : ""}`}
+                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 ${
+                          step.done ? "border-brand bg-brand text-white" : "border-[#c3cbc6] bg-white text-soft"
+                        }`}
                       >
                         {step.done ? (
-                          <Check className="h-4 w-4" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
                         ) : (
-                          <span className="text-xs font-semibold">{index + 1}</span>
+                          <span className="tnum text-[11px] font-bold">{index + 1}</span>
                         )}
                       </span>
                       {index < steps.length - 1 && (
                         <span
-                          className={`my-1 w-0.5 flex-1 ${steps[index + 1].done ? "bg-cyan-400" : "bg-white/15"}`}
-                          style={{ minHeight: "1.5rem" }}
+                          className={`w-0.5 flex-1 ${steps[index + 1].done ? "bg-brand" : "bg-line"}`}
+                          style={{ minHeight: "1.25rem" }}
                           aria-hidden="true"
                         />
                       )}
                     </div>
-                    <div className="pb-5">
-                      <p className={`text-sm font-semibold ${step.done ? "text-white" : "text-slate-300"}`}>
+                    <div className="pb-4">
+                      <p className={`text-[15px] font-semibold leading-6 ${step.done ? "text-ink" : "text-soft"}`}>
                         {step.label}
-                        {step.current && <span className="ml-2 text-xs font-medium text-cyan-300">Now</span>}
+                        {step.current && <span className="badge badge-green ml-2">Now</span>}
                         <span className="sr-only">{step.done ? " (done)" : " (not yet)"}</span>
                       </p>
-                      {step.detail && <p className="mt-0.5 text-xs text-slate-400">{step.detail}</p>}
+                      {step.detail && <p className="tnum text-sm text-soft">{step.detail}</p>}
                     </div>
                   </li>
                 ))}
@@ -411,33 +391,29 @@ const TripPage = () => {
 
               {/* Driver controls */}
               {isDriver && stage === "upcoming" && (
-                <div className="mt-2 border-t border-white/10 pt-5">
+                <div className="border-t border-line pt-4">
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Button
                       variant="brand"
-                      className="h-12 flex-1 text-base"
+                      size="lg"
+                      className="sm:px-10"
                       onClick={() => changeStatus("ongoing")}
                       disabled={!canStartRide(ride) || Boolean(busy)}
                     >
-                      {busy === "ongoing" ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Play className="mr-2 h-4 w-4" aria-hidden="true" />
-                      )}
+                      {busy === "ongoing" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                       Start ride
                     </Button>
                     <Button
                       variant="danger"
-                      className="h-12"
+                      size="lg"
                       onClick={() => setConfirmAction("cancel-ride")}
                       disabled={Boolean(busy)}
                     >
-                      <Ban className="mr-2 h-4 w-4" aria-hidden="true" />
                       Cancel ride
                     </Button>
                   </div>
                   {!canStartRide(ride) && startOpensAt && (
-                    <p className="field-hint">
+                    <p className="field-hint tnum">
                       You can start the ride from {formatRideTime(
                         `${startOpensAt.getHours()}:${String(startOpensAt.getMinutes()).padStart(2, "0")}`
                       )}{" "}
@@ -448,18 +424,15 @@ const TripPage = () => {
               )}
 
               {isDriver && stage === "ongoing" && (
-                <div className="mt-2 border-t border-white/10 pt-5">
+                <div className="border-t border-line pt-4">
                   <Button
                     variant="brand"
-                    className="h-12 w-full text-base"
+                    size="lg"
+                    className="w-full sm:w-auto sm:px-10"
                     onClick={() => changeStatus("completed")}
                     disabled={Boolean(busy)}
                   >
-                    {busy === "completed" ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Flag className="mr-2 h-4 w-4" aria-hidden="true" />
-                    )}
+                    {busy === "completed" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                     Complete ride
                   </Button>
                 </div>
@@ -467,17 +440,11 @@ const TripPage = () => {
 
               {/* Rider controls */}
               {role === "rider" && stage === "completed" && hasSeat && (
-                <div className="mt-2 border-t border-white/10 pt-5">
+                <div className="border-t border-line pt-4">
                   {reviewed ? (
-                    <p className="flex items-center gap-2 text-sm text-emerald-200">
-                      <Star className="h-4 w-4 fill-current text-amber-400" aria-hidden="true" />
-                      Thanks — you've reviewed this trip.
-                    </p>
+                    <p className="text-[15px] font-medium text-brand">Thanks, you've reviewed this trip.</p>
                   ) : (
-                    <Button
-                      className="h-12 w-full border border-amber-400/30 bg-amber-400/10 text-base text-amber-100 hover:bg-amber-400/20"
-                      onClick={() => setReviewing(true)}
-                    >
+                    <Button variant="brand" size="lg" onClick={() => setReviewing(true)}>
                       <Star className="mr-2 h-4 w-4" aria-hidden="true" />
                       Rate {driver.name.split(" ")[0]}
                     </Button>
@@ -486,37 +453,29 @@ const TripPage = () => {
               )}
 
               {role === "rider" && stage === "upcoming" && booking?.status !== "cancelled" && (
-                <div className="mt-2 border-t border-white/10 pt-5">
-                  <Button
-                    variant="danger"
-                    className="h-11"
-                    onClick={() => setConfirmAction("cancel-booking")}
-                    disabled={Boolean(busy)}
-                  >
+                <div className="border-t border-line pt-4">
+                  <Button variant="danger" onClick={() => setConfirmAction("cancel-booking")} disabled={Boolean(busy)}>
                     {hasSeat ? "Cancel booking" : "Withdraw request"}
                   </Button>
                 </div>
               )}
 
               {role === "rider" && booking?.status === "cancelled" && stage !== "cancelled" && (
-                <p className="mt-2 border-t border-white/10 pt-5 text-sm text-slate-300">
+                <p className="border-t border-line pt-4 text-[15px] text-soft">
                   Your request for this ride is closed.
                 </p>
               )}
 
               {role === "visitor" && stage === "upcoming" && (
-                <div className="mt-2 border-t border-white/10 pt-5">
+                <div className="border-t border-line pt-4">
                   <Button
                     variant="brand"
-                    className="h-12 w-full text-base"
+                    size="lg"
+                    className="w-full sm:w-auto sm:px-10"
                     onClick={requestSeat}
                     disabled={Boolean(busy) || ride.availableSeats <= 0}
                   >
-                    {busy === "request" ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                    )}
+                    {busy === "request" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                     {ride.availableSeats <= 0 ? "No seats left" : "Request seat"}
                   </Button>
                 </div>
@@ -525,48 +484,37 @@ const TripPage = () => {
 
             {/* Passengers (driver only) */}
             {isDriver && (
-              <section className="glass-card p-5 sm:p-6" aria-labelledby="passengers-title">
-                <h2 id="passengers-title" className="mb-4 flex items-center gap-2 text-lg font-semibold text-white">
-                  <Users className="h-5 w-5 text-cyan-300" aria-hidden="true" />
-                  Passengers
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-slate-200">
-                    {passengers.length}
-                  </span>
+              <section aria-labelledby="passengers-title">
+                <h2 id="passengers-title" className="section-title border-b border-ink pb-2">
+                  Passengers <span className="tnum font-normal text-soft">({passengers.length})</span>
                 </h2>
                 {passengers.length === 0 ? (
-                  <p className="text-sm text-slate-400">
+                  <p className="pt-3 text-[15px] text-soft">
                     Nobody has requested a seat yet. Riders who do will appear here.
                   </p>
                 ) : (
-                  <ul className="space-y-2.5">
+                  <ul className="rows">
                     {passengers.map((passenger) => (
-                      <li
-                        key={passenger.bookingId}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5"
-                      >
+                      <li key={passenger.bookingId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                         <button
                           type="button"
                           onClick={() => setProfileId(passenger.rider._id)}
-                          className="flex min-w-0 items-center gap-3 rounded-lg text-left"
+                          className="flex min-w-0 items-center gap-3 rounded-sm text-left"
                         >
                           <UserAvatar user={passenger.rider} />
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-white">
+                            <span className="block truncate text-[15px] font-semibold text-ink">
                               {passenger.rider.name}
                             </span>
-                            <span className="flex items-center gap-1 text-xs text-slate-300">
-                              <Star className="h-3 w-3 fill-current text-amber-400" aria-hidden="true" />
+                            <span className="tnum flex items-center gap-1 text-sm text-soft">
+                              <Star className="h-3.5 w-3.5 fill-current text-[#d99a00]" aria-hidden="true" />
                               {typeof passenger.rider.rating === "number" ? passenger.rider.rating.toFixed(1) : "–"}
-                              <span className="text-slate-400">· View profile</span>
+                              <span className="ml-1 underline decoration-line underline-offset-4">View profile</span>
                             </span>
                           </span>
                         </button>
                         <div className="flex items-center gap-2">
-                          <span
-                            className={`badge ${
-                              passenger.status === "pending" ? "badge-amber" : "badge-green"
-                            } capitalize`}
-                          >
+                          <span className={`badge ${passenger.status === "pending" ? "badge-amber" : "badge-green"} capitalize`}>
                             {passenger.status}
                           </span>
                           {passenger.status === "pending" && (
@@ -580,17 +528,16 @@ const TripPage = () => {
                                 size="sm"
                                 variant="quiet"
                                 className="h-10"
-                                onClick={() =>
-                                  openChat({ rideId: ride._id, recipient: passenger.rider })
-                                }
+                                onClick={() => openChat({ rideId: ride._id, recipient: passenger.rider })}
                                 aria-label={`Chat with ${passenger.rider.name}`}
                               >
-                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                Chat
                               </Button>
                               {passenger.rider.mobile && (
                                 <Button asChild size="sm" variant="quiet" className="h-10">
                                   <a href={`tel:+91${passenger.rider.mobile}`} aria-label={`Call ${passenger.rider.name}`}>
-                                    <Phone className="h-4 w-4" aria-hidden="true" />
+                                    <Phone className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                                    Call
                                   </a>
                                 </Button>
                               )}
@@ -606,43 +553,38 @@ const TripPage = () => {
           </div>
 
           {/* Side column */}
-          <aside className="space-y-6">
+          <aside className="space-y-10">
             {!isDriver && (
-              <section className="glass-card p-5" aria-labelledby="driver-title">
-                <h2 id="driver-title" className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <section aria-labelledby="driver-title">
+                <h2 id="driver-title" className="section-title border-b border-ink pb-2">
                   Your driver
                 </h2>
                 <button
                   type="button"
                   onClick={() => setProfileId(driver._id)}
-                  className="flex w-full items-center gap-3.5 rounded-lg text-left"
+                  className="mt-4 flex w-full items-center gap-3.5 rounded-sm text-left"
                 >
                   <UserAvatar user={driver} size="lg" />
                   <span className="min-w-0">
-                    <span className="block truncate text-base font-semibold text-white">{driver.name}</span>
-                    <span className="flex items-center gap-1 text-sm text-slate-300">
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" aria-hidden="true" />
+                    <span className="block truncate text-base font-bold text-ink">{driver.name}</span>
+                    <span className="tnum flex items-center gap-1 text-sm text-soft">
+                      <Star className="h-3.5 w-3.5 fill-current text-[#d99a00]" aria-hidden="true" />
                       {typeof driver.rating === "number" ? driver.rating.toFixed(1) : "–"}
-                      <span className="text-slate-400">· View profile</span>
+                      <span className="ml-1 underline decoration-line underline-offset-4">View profile</span>
                     </span>
                   </span>
                 </button>
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {(driver.aadharVerified || driver.licenseVerified) && <VerifiedBadge />}
                   <VehicleBadge type={ride.vehicleType} />
                 </div>
                 {hasSeat && stage !== "cancelled" && (
                   <div className="mt-4 flex gap-2">
-                    <Button
-                      variant="soft"
-                      className="h-11 flex-1"
-                      onClick={() => openChat({ rideId: ride._id, recipient: driver })}
-                    >
-                      <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <Button variant="quiet" className="flex-1" onClick={() => openChat({ rideId: ride._id, recipient: driver })}>
                       Chat
                     </Button>
                     {driver.mobile && (
-                      <Button asChild variant="quiet" className="h-11 flex-1">
+                      <Button asChild variant="quiet" className="flex-1">
                         <a href={`tel:+91${driver.mobile}`}>
                           <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
                           Call
@@ -655,24 +597,23 @@ const TripPage = () => {
             )}
 
             {isParticipant && (
-              <section className="glass-card space-y-3 p-5" aria-labelledby="trip-safety-title">
-                <h2 id="trip-safety-title" className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <section aria-labelledby="trip-safety-title">
+                <h2 id="trip-safety-title" className="section-title border-b border-ink pb-2">
                   Safety
                 </h2>
-                <Button variant="quiet" className="h-11 w-full" onClick={shareTrip}>
-                  <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Share trip details
-                </Button>
-                <Button
-                  className="h-12 w-full border-0 bg-red-500 text-base font-bold text-white hover:bg-red-600"
-                  onClick={() => setSosOpen(true)}
-                >
-                  <Siren className="mr-2 h-5 w-5" aria-hidden="true" />
-                  SOS
-                </Button>
-                <p className="text-xs leading-relaxed text-slate-400">
-                  SOS lets you call 112, reach your trusted contacts and alert the RideBridge safety team.
-                </p>
+                <div className="mt-4 space-y-3">
+                  <Button variant="destructive" size="lg" className="w-full font-bold" onClick={() => setSosOpen(true)}>
+                    <Siren className="mr-2 h-5 w-5" aria-hidden="true" />
+                    SOS
+                  </Button>
+                  <p className="text-sm leading-relaxed text-soft">
+                    SOS lets you call 112, reach your trusted contacts and alert the RideBridge safety team.
+                  </p>
+                  <Button variant="quiet" className="w-full" onClick={shareTrip}>
+                    <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Share trip details
+                  </Button>
+                </div>
               </section>
             )}
           </aside>

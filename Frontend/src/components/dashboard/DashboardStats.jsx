@@ -1,8 +1,7 @@
 import React from "react";
-import { motion } from "framer-motion";
-import { Car, Users, IndianRupee, Star } from "lucide-react";
 import { summariseBookings, formatINR } from "@/lib/rideUtils";
 
+// Four running totals in one ruled strip
 const DashboardStats = ({ rides = [], bookings = [], user, loading = false }) => {
   if (!user) return null;
 
@@ -11,58 +10,42 @@ const DashboardStats = ({ rides = [], bookings = [], user, loading = false }) =>
 
   const stats = [
     {
-      icon: Car,
       label: isDriver ? "Rides offered" : "Rides booked",
       value: isDriver ? rides.length : confirmedCount,
-      tone: "text-cyan-300 bg-cyan-400/10 border-cyan-400/20",
     },
     {
-      icon: Users,
       label: isDriver ? "Passengers confirmed" : "Drivers met",
       value: isDriver ? confirmedCount : uniqueDrivers,
-      tone: "text-teal-300 bg-teal-400/10 border-teal-400/20",
     },
     {
-      icon: IndianRupee,
       label: isDriver ? "Cost shared with you" : "Total spent",
       value: formatINR(totalValue),
-      tone: "text-emerald-300 bg-emerald-400/10 border-emerald-400/20",
     },
     {
-      icon: Star,
       label: "Your rating",
       value: typeof user.rating === "number" ? user.rating.toFixed(1) : "5.0",
-      tone: "text-amber-300 bg-amber-400/10 border-amber-400/20",
       alwaysReady: true,
     },
   ];
 
   return (
-    <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl className="mb-6 grid grid-cols-2 border-y border-line md:grid-cols-4">
       {stats.map((stat, index) => (
-        <motion.div
+        <div
           key={stat.label}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: index * 0.06 }}
-          className="stat-card flex items-center gap-3.5"
+          className={`py-3.5 pr-4 ${index % 2 === 1 ? "border-l border-line pl-4" : ""} ${
+            index >= 2 ? "max-md:border-t max-md:border-line" : ""
+          } ${index === 2 ? "md:border-l md:border-line md:pl-4" : ""}`}
         >
-          <span
-            className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border ${stat.tone}`}
-          >
-            <stat.icon className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <dt className="truncate text-xs text-slate-400">{stat.label}</dt>
-            <dd className="font-display text-xl font-bold text-white md:text-2xl">
-              {loading && !stat.alwaysReady ? (
-                <span className="skeleton mt-1 block h-6 w-12" aria-label="Loading" />
-              ) : (
-                stat.value
-              )}
-            </dd>
-          </div>
-        </motion.div>
+          <dt className="truncate text-sm text-soft">{stat.label}</dt>
+          <dd className="tnum mt-0.5 text-2xl font-bold text-ink">
+            {loading && !stat.alwaysReady ? (
+              <span className="skeleton mt-1 block h-7 w-12" aria-label="Loading" />
+            ) : (
+              stat.value
+            )}
+          </dd>
+        </div>
       ))}
     </dl>
   );

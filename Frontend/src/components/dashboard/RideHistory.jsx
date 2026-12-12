@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
-import { Plus, RotateCcw, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AddRideForm from "./AddRideForm";
 import RideList from "./RideList";
@@ -152,7 +151,6 @@ const RideHistory = ({
         action={
           onRetry && (
             <Button variant="brand" onClick={onRetry}>
-              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
               Try again
             </Button>
           )
@@ -162,7 +160,7 @@ const RideHistory = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-2" role="group" aria-label="Filter rides by time">
           {tabs.map((tab) => (
@@ -174,30 +172,22 @@ const RideHistory = ({
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
-              <span className="opacity-70">{tab.count}</span>
+              <span className="tnum opacity-70">{tab.count}</span>
             </button>
           ))}
         </div>
 
-        {isDriver && !isAddingRide && (
-          <Button variant="soft" className="h-10" onClick={() => setIsAddingRide(true)}>
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-            Post a ride
-          </Button>
-        )}
       </div>
 
-      <AnimatePresence>
-        {isAddingRide && isDriver && (
-          <AddRideForm
-            key={editingRide?._id || "new"}
-            onAddRide={handleAddRide}
-            onUpdateRide={handleUpdateRide}
-            onCancel={closeForm}
-            existingRide={editingRide}
-          />
-        )}
-      </AnimatePresence>
+      {isAddingRide && isDriver && (
+        <AddRideForm
+          key={editingRide?._id || "new"}
+          onAddRide={handleAddRide}
+          onUpdateRide={handleUpdateRide}
+          onCancel={closeForm}
+          existingRide={editingRide}
+        />
+      )}
 
       <RideList
         rides={activeTab === "past" ? pastRides : upcomingRides}

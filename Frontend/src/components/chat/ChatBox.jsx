@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import { X, Send, Loader2, WifiOff } from "lucide-react";
-import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSocket } from "@/contexts/SocketContext";
 import api from "@/lib/api";
@@ -146,50 +145,43 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
   let lastDay = null;
 
   return (
-    <motion.section
+    <section
       role="dialog"
       aria-label={`Chat with ${recipient?.name || "rider"}`}
-      className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85vh)] flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0c111d] shadow-2xl shadow-black/50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[30rem] sm:w-[380px] sm:rounded-2xl"
-      initial={{ opacity: 0, y: 40 }}
-      animate={{ opacity: 1, y: 0 }}
+      className="fixed inset-x-0 bottom-0 z-50 flex h-[min(34rem,85vh)] flex-col overflow-hidden rounded-t-lg border border-[#c3cbc6] bg-white shadow-float sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[30rem] sm:w-[380px] sm:rounded-lg"
     >
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-white/10 bg-[#101827] px-4 py-3">
+      <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar user={recipient} size="sm" />
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-white">{recipient?.name || "Chat"}</h3>
-            <p className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400" : "bg-slate-500"}`}
-                aria-hidden="true"
-              />
-              {connected ? "Ride conversation" : "Connecting…"}
-            </p>
+            <h3 className="truncate text-[15px] font-bold text-ink">{recipient?.name || "Chat"}</h3>
+            <p className="text-[13px] text-soft">{connected ? "Ride conversation" : "Connecting…"}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close chat"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md text-soft hover:bg-surface hover:text-ink"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
 
       {/* Messages */}
-      <div className="flex-1 space-y-2 overflow-y-auto p-4" aria-live="polite">
+      <div className="flex-1 space-y-2 overflow-y-auto bg-surface p-4" aria-live="polite">
         {isLoading ? (
           <div className="flex h-full items-center justify-center" role="status">
-            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" aria-hidden="true" />
+            <Loader2 className="h-5 w-5 animate-spin text-brand" aria-hidden="true" />
             <span className="sr-only">Loading messages…</span>
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <p className="text-sm font-medium text-white">Say hello 👋</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Agree on the pickup point and time. For your safety, keep payment and plans inside this chat.
+          <div className="px-1 pt-2">
+            <p className="text-[15px] font-semibold text-ink">No messages yet</p>
+            <p className="mt-1 text-sm leading-relaxed text-soft">
+              Agree on the pickup point and time here. For your safety, keep plans and payment details
+              inside this chat.
             </p>
           </div>
         ) : (
@@ -201,20 +193,16 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
             return (
               <React.Fragment key={m._id || idx}>
                 {showDay && (
-                  <p className="py-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                    {day}
-                  </p>
+                  <p className="py-1 text-center text-[13px] text-soft">{day}</p>
                 )}
                 <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
-                      mine
-                        ? "rounded-br-md bg-cyan-400 text-slate-950"
-                        : "rounded-bl-md border border-white/10 bg-white/[0.06] text-slate-100"
+                    className={`max-w-[80%] rounded-lg px-3 py-2 ${
+                      mine ? "bg-brand text-white" : "border border-line bg-white text-ink"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
-                    <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-slate-800" : "text-slate-400"}`}>
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body}</p>
+                    <p className={`tnum mt-0.5 text-right text-[11px] ${mine ? "text-white/80" : "text-soft"}`}>
                       {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
@@ -227,16 +215,16 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
       </div>
 
       {!connected && !isLoading && (
-        <p className="flex items-center justify-center gap-2 border-t border-white/10 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200">
+        <p className="flex items-center gap-2 border-t border-warn-line bg-warn-tint px-4 py-1.5 text-[13px] font-medium text-warn">
           <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-          Reconnecting — messages can't be sent right now.
+          Reconnecting. Messages can't be sent right now.
         </p>
       )}
 
       {/* Composer */}
       <form
         onSubmit={handleSendMessage}
-        className="flex items-center gap-2 border-t border-white/10 bg-[#101827] p-3"
+        className="flex items-center gap-2 border-t border-line bg-white p-3"
       >
         <label htmlFor="chat-message" className="sr-only">
           Message
@@ -244,7 +232,7 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
         <input
           id="chat-message"
           ref={inputRef}
-          className="input-field !min-h-[2.75rem] flex-1 !rounded-full !py-2"
+          className="input-field flex-1"
           placeholder="Type a message…"
           value={input}
           maxLength={MAX_LENGTH}
@@ -255,12 +243,12 @@ const ChatBox = ({ isOpen, onClose, rideId, recipient }) => {
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-500"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md bg-brand text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-surface disabled:text-faint"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
-    </motion.section>
+    </section>
   );
 };
 

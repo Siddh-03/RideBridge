@@ -57,7 +57,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("token", res.data.token);
       await loadUser();
       toast({
-        title: "Account Created",
+        title: "Account created",
         description: `Welcome, ${res.data.name}!`,
       });
       navigate(safePath(redirectTo));
@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }) => {
         ? err.response.data?.message || "An unexpected error occurred."
         : "We couldn't reach the server. Check your connection and try again.";
       toast({
-        title: "Signup Failed",
+        title: "Sign-up failed",
         description: errorMessage,
         variant: "destructive",
       });
@@ -78,14 +78,14 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post("/auth/login", { emailOrMobile, password });
       localStorage.setItem("token", res.data.token);
       await loadUser();
-      toast({ title: "Login Successful" });
+      toast({ title: "Logged in" });
       navigate(safePath(redirectTo));
     } catch (err) {
       const errorMessage = err.response
         ? err.response.data?.message || "Invalid credentials."
         : "We couldn't reach the server. Check your connection and try again.";
       toast({
-        title: "Login Failed",
+        title: "Login failed",
         description: errorMessage,
         variant: "destructive",
       });
@@ -149,7 +149,7 @@ export const AuthProvider = ({ children }) => {
       setMobileForOtp(phoneNumber);
 
       toast({
-        title: "OTP Sent",
+        title: "OTP sent",
         description: `A verification code has been sent to ${formattedPhone}`,
       });
 
@@ -166,7 +166,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       toast({
-        title: "Failed to Send OTP",
+        title: "Could not send OTP",
         description: error.message || "Please try again.",
         variant: "destructive",
       });
@@ -197,7 +197,7 @@ export const AuthProvider = ({ children }) => {
       setOtpData(null);
       setMobileForOtp("");
 
-      toast({ title: "Login Successful" });
+      toast({ title: "Logged in" });
       navigate(safePath(redirectTo));
     } catch (error) {
       console.error("OTP Verify Error:", error);
@@ -226,7 +226,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("token");
     setUser(null);
     clearOtpState();
-    toast({ title: "Logged Out" });
+    toast({ title: "Logged out" });
     navigate("/login");
   };
 
@@ -236,7 +236,7 @@ export const AuthProvider = ({ children }) => {
       // Merge so fields the endpoint does not echo back are kept
       setUser((prev) => ({ ...prev, ...res.data }));
       toast({
-        title: "Profile Updated",
+        title: "Profile updated",
         description: "Your information has been saved.",
       });
       return true;
@@ -244,7 +244,7 @@ export const AuthProvider = ({ children }) => {
       const errorMessage =
         err.response?.data?.message || "Could not update profile.";
       toast({
-        title: "Update Failed",
+        title: "Update failed",
         description: errorMessage,
         variant: "destructive",
       });
